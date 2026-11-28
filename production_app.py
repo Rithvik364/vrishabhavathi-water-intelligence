@@ -107,10 +107,17 @@ def bootstrap_developer(engine, username, password):
             return 'already_provisioned'
     if not username and not password:
         return 'not_configured'
+    # Report the failing rule without printing account details. An invalid or
+    # missing initial credential must not take the public/farmer app offline.
+    valid_username,valid_password=username_ok(username),password_ok(password)
+    if not valid_username and not valid_password:
+        return 'invalid_username_and_password'
+    if not valid_username:
+        return 'invalid_username'
+    if not valid_password:
+        return 'invalid_password'
     result=create_account(engine,username,password,'developer')
-    if result!='created':
-        raise RuntimeError('Developer bootstrap failed. Verify username rules and secret availability.')
-    return result
+    return 'username_conflict' if result=='exists' else result
 
 def rate_allowed(engine, key, limit):
     now=int(time.time())

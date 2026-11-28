@@ -28,7 +28,9 @@ def main():
     if not exists:
         username=os.environ.get('BOOTSTRAP_DEVELOPER_USERNAME') or input('Choose a local test developer username: ').strip()
         password=os.environ.get('BOOTSTRAP_DEVELOPER_PASSWORD') or getpass.getpass('Choose a local test developer password (10+ characters): ')
-        bootstrap_developer(engine,username,password)
+        result=bootstrap_developer(engine,username,password)
+        if result!='created':
+            raise RuntimeError('Local developer creation failed: '+result)
     print(f'Local staging portal: http://127.0.0.1:{args.port}/',flush=True)
     app.run(host='127.0.0.1',port=args.port,debug=False,use_reloader=False)
 

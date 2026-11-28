@@ -79,5 +79,17 @@ class HostedPortalTests(unittest.TestCase):
         finally: restarted.extensions['water_engine'].dispose()
     def test_invalid_host(self):
         self.assertEqual(self.client.get('/',base_url='https://example.invalid').status_code,400)
+    def test_bootstrap_format_diagnostics(self):
+        from sqlalchemy import create_engine
+        engine=create_engine('sqlite:///:memory:')
+        try:
+            create_schema(engine)
+            self.assertEqual(bootstrap_developer(engine,'a','short'),'invalid_username_and_password')
+            self.assertEqual(bootstrap_developer(engine,'my name','valid-test-password'),'invalid_username')
+            self.assertEqual(bootstrap_developer(engine,'example_admin','short'),'invalid_password')
+            with engine.connect() as conn:
+                self.assertIsNone(conn.execute(select(users)).first())
+            self.assertEqual(bootstrap_developer(engine,'example_admin','valid-test-password'),'created')
+        finally: engine.dispose()
 
 if __name__=='__main__': unittest.main()

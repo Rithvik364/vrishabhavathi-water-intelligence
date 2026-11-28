@@ -43,6 +43,10 @@ the local machine. Your original offline project's database is not modified.
    a developer username and strong password (minimum 10 characters). Never add these to Git
    or share them in chat. First startup creates this account; later starts do not reset it.
    Remove the bootstrap password variable after the initial successful login.
+   Username must be 3–40 letters, digits, dots, underscores or hyphens, without spaces;
+   password must be 10–128 characters. If an initial value is invalid, startup logs the
+   failing rule (never the value) and starts public/farmer routes without granting developer
+   access. Correct the two variables and redeploy to create the first developer.
 6. Deploy the Blueprint. The start command is
    `python deployment_init.py && gunicorn --workers 1 --threads 4 --bind 0.0.0.0:$PORT wsgi:app`.
    The `/healthz` endpoint should report healthy. Render provides an HTTPS URL.
