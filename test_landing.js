@@ -1,0 +1,40 @@
+/* Verify the offline landing page, links, and its measured data preview. */
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+const assert = require('node:assert/strict');
+const read = name => fs.readFileSync(path.join(__dirname, name), 'utf8');
+const html = read('index.html');
+const dashboard = read('dashboard.html');
+const knownPages = ['overview','groundwater','lakes','stp','gis','models','data'];
+const ids = new Set([...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]));
+const nodes = Object.fromEntries([...ids].map(id=>[id,{textContent:'',innerHTML:''}]));
+for (const value of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
+  const [file, anchor] = value[1].split('#');
+  if (!file) assert(ids.has(anchor), `Missing landing anchor ${anchor}`);
+  else {
+    const pathname=file.split('?')[0];
+    assert(fs.existsSync(path.join(__dirname,pathname)),`Missing linked file ${file}`);
+    if (pathname==='dashboard.html' && anchor) assert(knownPages.includes(anchor), `Invalid dashboard section ${anchor}`);
+  }
+}
+assert.match(dashboard,/href="index\.html"[^>]*aria-label="Project home"/);
+const window = {};
+const context = vm.createContext({window,document:{getElementById:id=>nodes[id]},console,Intl});
+vm.runInContext(read('landing_preview.js'),context);
+vm.runInContext(read('dashboard_snapshot.js'),context);
+vm.runInContext(read('landing.js'),context);
+const p=window.WATER_PREVIEW,d=window.WATER_DATA;
+assert.equal(p.groundwater.at(-1).value,d.telemetry['Thalaghattapurapz_1'].at(-1).depth_m);
+assert.equal(p.lake.at(-1).value,d.lakeSeries.kengeritank.filter(row=>row.bod_mgl!==null).at(-1).bod_mgl);
+assert.equal(p.plants.reduce((sum,plant)=>sum+plant.capacity,0),60);
+assert.equal(nodes['well-count'].textContent,String(d.wells.length));
+assert.equal(nodes['sensor-count'].textContent,String(Object.keys(d.telemetry).length));
+assert.equal(nodes['lake-count'].textContent,String(d.lakes.length));
+assert.equal(nodes['rain-count'].textContent,String(Object.keys(d.rain).length));
+assert.match(nodes['spark-groundwater'].innerHTML,/<svg/);
+assert.match(nodes['spark-lake'].innerHTML,/<svg/);
+assert.match(nodes['capacity-chart'].innerHTML,/20 MLD/);
+assert.match(nodes['capacity-chart'].innerHTML,/40 MLD/);
+for (const node of Object.values(nodes)) assert(!/NaN|Infinity/.test(node.innerHTML));
+console.log('PASS: all landing links, return-to-home link, data-derived preview, sparkline rendering and monitoring counts.');
