@@ -15,7 +15,7 @@ vm.runInContext(script('dashboard_snapshot.js'),ctx);vm.runInContext(script('gis
 const run=(code)=>vm.runInContext(code,ctx);
 const view=(page,patch={})=>{run(`Object.assign(state,${JSON.stringify({page,...patch})});render()`);assert(!nodes.get('content').innerHTML.includes('undefined'));assert(nodes.get('content').innerHTML.includes('<h1>'));for(const [k,n] of nodes){if(k.endsWith('Chart')||k==='wellRain'||k==='rainAnnual'||k==='networkMap')assert(!/\b(?:NaN|Infinity)\b/.test(n.innerHTML),`Invalid SVG number in ${k}`)}};
 view('overview');assert.match(nodes.get('networkMap').innerHTML,/data-map-index/);assert.equal((nodes.get('content').innerHTML.match(/class="metric-trend"/g)||[]).length,4);assert.match(nodes.get('content').innerHTML,/Kengeri BOD/);assert.match(nodes.get('content').innerHTML,/archived values/);
-assert.doesNotMatch(nodes.get('content').innerHTML,/Data health|Research snapshot, not live monitoring/);
+assert.doesNotMatch(nodes.get('content').innerHTML,/Data health|Research snapshot, not live monitoring|Model portfolio/);
 assert.match(nodes.get('content').innerHTML,/<div class="section"><section class="panel">/);
 assert.doesNotMatch(script('dashboard.html'),/class="snapshot-info"|class="snapshot-label"|class="snapshot-dot"/);
 assert.match(script('dashboard.html'),/not live monitoring or operational water-quality or safety advice/);
