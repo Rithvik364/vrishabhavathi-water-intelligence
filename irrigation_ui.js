@@ -6,10 +6,35 @@ window.IRRIGATION_UI=(()=>{
   const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=(v,n=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:n});
   const opts=(items,cur)=>items.map(([k,t])=>`<option value="${esc(k)}"${String(k)===String(cur)?' selected':''}>${esc(t)}</option>`).join('');
+  const areaUnits=[['acre','Acres'],['gunta','Guntas'],['hectare','Hectares'],['sqm','Square metres']];
+  const areaFactors={acre:1,gunta:1/40,hectare:10000/4046.8564224,sqm:1/4046.8564224};
+  function areaToAcres(value,unit){
+    const n=Number(value),factor=areaFactors[unit];
+    return String(value).trim()!==''&&Number.isFinite(n)&&n>0&&Number.isFinite(factor)?n*factor:null;
+  }
+  function dayLabel(date,weekday=false){
+    if(!date)return 'Not needed';
+    const d=new Date(date+'T00:00:00Z');
+    return Number.isFinite(d.getTime())?d.toLocaleDateString('en-GB',{day:'numeric',month:'short',...(weekday?{weekday:'short'}:{year:'numeric'}),timeZone:'UTC'}):String(date);
+  }
+  function validDate(value){return /^\d{4}-\d{2}-\d{2}$/.test(value)&&Number.isFinite(Date.parse(value+'T00:00:00Z'))&&new Date(value+'T00:00:00Z').toISOString().slice(0,10)===value;}
+  function inputError(p){
+    if(!p.watershed_id)return ['irrWatershed','Choose one of the four agricultural zones.'];
+    if(!p.crop_id)return ['irrCrop','Choose the crop you are growing.'];
+    if(p.area_acres==null||!Number.isFinite(p.area_acres)||p.area_acres<=0)return ['irrAcres','Enter a land area greater than zero.'];
+    if(!validDate(p.sowing_date))return ['irrSowingDate','Enter the date you planted the crop.'];
+    if(!validDate(p.reference_date))return ['irrRefDate','Enter a valid date to start the plan.'];
+    if(p.last_irrigation_date&&(!validDate(p.last_irrigation_date)||p.last_irrigation_date>p.reference_date))return ['irrLastIrr','Last watering must be on or before the planning date.'];
+    if(p.soil_moisture_pct!=null&&(!Number.isFinite(p.soil_moisture_pct)||p.soil_moisture_pct<0||p.soil_moisture_pct>100))return ['irrSoilMoisture','Enter soil water from 0 to 100%, or leave it blank.'];
+    return null;
+  }
+  function forecastCovers(days,referenceDate){return Array.isArray(days)&&days.length>=7&&days.slice(0,7).every((d,i)=>{const expected=new Date(referenceDate+'T00:00:00Z');expected.setUTCDate(expected.getUTCDate()+i);return d.date===expected.toISOString().slice(0,10)&&Number.isFinite(d.et0_mm)&&d.et0_mm>=0&&Number.isFinite(d.rain_mm)&&d.rain_mm>=0;});}
 
   function isoDaysAgo(n){
     const d=new Date(Date.now()-n*86400000);
-    return d.toISOString().slice(0,10);
+    const parts=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(d);
+    const part=k=>parts.find(p=>p.type===k)?.value;
+    return `${part('year')}-${part('month')}-${part('day')}`;
   }
 
   function statusBadge(status){
@@ -109,9 +134,20 @@ window.IRRIGATION_UI=(()=>{
           <span style="color:#176d66"><i></i>Effective rain (mm)</span>
           <span style="color:#17252d"><i></i>Soil depletion (mm)</span>
           <span style="color:#c49651"><i></i>Refill threshold (RAW)</span>
+          <span style="color:#a84138"><i></i>Watering day (red dot)</span>
         </div>
       </div>
     `;
+  }
+
+  function renderSimpleSchedule(res){
+    const rec=res.recommendation;
+    return '<div class="farmer-week" aria-label="Daily watering plan">'+res.schedule.map(row=>{
+      const watering=row.irr_gross_mm>0;
+      const litres=row.date===rec.next_irrigation_date?rec.volume_litres:Math.round(row.irr_m3*1000);
+      const action=watering?'Water':row.action==='Rain-fed / hold'?'Rain expected':row.action==='Approaching threshold'?'Check soil':row.action==='Pre-sowing'||row.action==='Post-maturity'?'Outside crop season':'No watering planned';
+      return '<article class="farmer-day '+(watering?'watering':'')+'"><span>'+esc(dayLabel(row.date,true))+'</span><strong>'+esc(action)+'</strong><small>'+esc(watering?'About '+fmt(litres,0)+' L':row.rain_mm>0?fmt(row.rain_mm,1)+' mm rain':'Check moisture as needed')+'</small></article>';
+    }).join('')+'</div>';
   }
 
   function renderPlants(farmerData,watershedId,crop){
@@ -161,61 +197,111 @@ window.IRRIGATION_UI=(()=>{
     if(!root||!window.IRRIGATION_RECOMMENDER)return;
     const R=window.IRRIGATION_RECOMMENDER;
 
-    const agWatersheds=(reuseData?.land||[]).map(l=>[l.watershed_id,`Agricultural · ${l.watershed_id} (${fmt(l.cropland_ha,0)} ha cropland)`]);
-    const fallbackWs=(farmerData?.scores||[]).filter(s=>s.zone_type==='agricultural').map(s=>[s.watershed_id,`Agricultural · ${s.watershed_id}`]);
+    const zoneNames={'05-ARK-AGR-01':'AGR-01 · South-east','05-ARK-AGR-02':'AGR-02 · South','05-ARK-AGR-03':'AGR-03 · Suggaunahalli area (west)','05-ARK-AGR-04':'AGR-04 · South-west'};
+    const agWatersheds=(reuseData?.land||[]).map(l=>[l.watershed_id,zoneNames[l.watershed_id]||l.watershed_id]);
+    const fallbackWs=(farmerData?.scores||[]).filter(s=>s.zone_type==='agricultural').map(s=>[s.watershed_id,zoneNames[s.watershed_id]||s.watershed_id]);
     const wsChoices=agWatersheds.length?agWatersheds:fallbackWs;
     const initialWs=wsChoices.some(([id])=>id===farmWs?.value)?farmWs.value:(wsChoices[0]?.[0]||'05-ARK-AGR-03');
 
     const section=document.createElement('section');
-    section.className='panel section';
+    section.className='panel section farmer-plan';
     section.id='farmerIrrigationAdvisor';
     section.innerHTML=`
-      <div class="panel-head">
+      <div class="panel-head farmer-plan-heading">
         <div>
-          <div class="eyebrow">Daily FAO-56 Advisory · Crop-Specific</div>
-          <h2>Crop Irrigation Recommendation System</h2>
-          <p>Daily soil-water balance using ERA5 ET0, CHIRPS rainfall, corridor soil baselines and FAO-56 crop coefficients.</p>
+          <div class="eyebrow">STEP 1 · YOUR FARM</div>
+          <h2>Make a watering plan</h2>
+          <p>Change the example values to match your own farm. We will estimate when and how much to water.</p>
         </div>
         <button class="button outline small" id="irrResetBtn" type="button">Reset inputs</button>
       </div>
-      <div class="form-grid">
-        <div class="field"><label for="irrWatershed">Watershed / farm zone</label><select id="irrWatershed">${opts(wsChoices,initialWs)}</select></div>
-        <div class="field"><label for="irrCrop">Crop type</label><select id="irrCrop">${opts(Object.values(R.CROPS).map(c=>[c.id,c.name]),'finger_millet')}</select></div>
-        <div class="field"><label for="irrAcres">Land area (acres)</label><input id="irrAcres" type="number" min="0.1" step="0.1" value="1"></div>
-        <div class="field"><label for="irrSowingDate">Sowing date</label><input id="irrSowingDate" type="date" value="${isoDaysAgo(45)}"></div>
-        <div class="field"><label for="irrMethod">Irrigation method</label><select id="irrMethod">${opts(Object.values(R.METHODS).map(m=>[m.id,`${m.name} (${Math.round(m.efficiency*100)}% eff.)`]),'drip')}</select></div>
-        <div class="field"><label for="irrLastIrr">Last irrigation date (optional)</label><input id="irrLastIrr" type="date" value="${isoDaysAgo(5)}"></div>
-        <div class="field"><label for="irrSoilMoisture">Current soil moisture % (optional)</label><input id="irrSoilMoisture" type="number" min="0" max="100" step="1" placeholder="Auto-estimate if blank"></div>
-        <div class="field"><label for="irrSoil">Soil type (corridor baseline)</label><select id="irrSoil">${opts(Object.values(R.SOILS).map(s=>[s.id,s.name]),R.WATERSHED_SOIL_DEFAULTS[initialWs]||'red_sandy_loam')}</select></div>
-        <div class="field"><label for="irrWeather">7-day weather &amp; rain source</label><select id="irrWeather">${opts([['live','Live 7-day forecast (offline fallback)'],['typical','Typical historical analogue (ERA5/CHIRPS)'],['dry','Dry historical analogue (high ET0)'],['wet','Wet historical analogue (monsoon)']],'live')}</select></div>
-        <div class="field"><label for="irrRefDate">Planning start date</label><input id="irrRefDate" type="date" value="${isoDaysAgo(0)}"></div>
-      </div>
-      <div id="irrStatusMsg" class="subtle section"></div>
-      <div id="irrOutput" class="section"></div>
+      <form id="farmerPlanForm" novalidate>
+        <div class="farmer-form-grid">
+          <div class="field"><label for="irrWatershed">Where is your farm?</label><select id="irrWatershed">${opts([['','Choose a farm zone'],...wsChoices],initialWs)}</select><button class="farmer-link" id="irrFindArea" type="button">Not sure? Find your area on the map</button></div>
+          <div class="field"><label for="irrCrop">What are you growing?</label><select id="irrCrop">${opts(Object.values(R.CROPS).map(c=>[c.id,c.name]),'finger_millet')}</select><small>Choose the crop you want to water.</small></div>
+          <div class="field"><label for="irrAcres">How large is your farm?</label><div class="farmer-unit-field"><input id="irrAcres" inputmode="decimal" type="number" min="0" step="any" value="1"><select id="irrAreaUnit" aria-label="Land area unit">${opts(areaUnits,'acre')}</select></div><small>Enter any positive size, including decimals.</small></div>
+          <div class="field"><label for="irrSowingDate">When did you plant the crop?</label><input id="irrSowingDate" type="date" value="${isoDaysAgo(45)}"><small>Used to estimate the crop's growth stage.</small></div>
+          <div class="field"><label for="irrMethod">How do you water the crop?</label><select id="irrMethod">${opts(Object.values(R.METHODS).map(m=>[m.id,m.name]),'drip')}</select><small>Choose your usual watering method.</small></div>
+          <div class="field"><label for="irrLastIrr">When did you last water? <span class="farmer-optional">Optional</span></label><input id="irrLastIrr" type="date" value=""><small>Leave blank if you are not sure.</small></div>
+        </div>
+        <details class="portal-disclosure section farmer-settings" id="irrAdvanced"><summary>More settings (optional)</summary><div class="farmer-settings-body">
+          <p class="subtle">The app chooses defaults for your area. Change these only if you have more information.</p>
+          <div class="farmer-form-grid">
+            <div class="field"><label for="irrSoil">Soil type</label><select id="irrSoil">${opts(Object.values(R.SOILS).map(s=>[s.id,s.name]),R.WATERSHED_SOIL_DEFAULTS[initialWs]||'red_sandy_loam')}</select><small>Estimated from the selected zone.</small></div>
+            <div class="field"><label for="irrSoilMoisture">Available soil water (%)</label><input id="irrSoilMoisture" type="number" inputmode="decimal" min="0" max="100" step="any" placeholder="Estimate automatically"><small>0 = depleted, 100 = full available water. Leave blank if unknown.</small></div>
+            <div class="field"><label for="irrWeather">Weather to use</label><select id="irrWeather">${opts([['live','Latest weather forecast (recommended)'],['typical','Typical historical weather'],['dry','Dry historical weather'],['wet','Wet historical weather']],'live')}</select><small>Historical weather is an estimate, not a live forecast.</small></div>
+            <div class="field"><label for="irrRefDate">Start the plan on</label><input id="irrRefDate" type="date" value="${isoDaysAgo(0)}"><small>Today is selected by default.</small></div>
+          </div>
+        </div></details>
+        <div class="farmer-form-actions"><button class="button farmer-submit" id="irrCalculate" type="submit">Get my watering plan</button><span>Uses your crop, farm size and weather.</span></div>
+        <p id="irrInputError" class="farmer-input-error" role="alert" hidden></p>
+      </form>
+      <div id="irrStatusMsg" class="subtle section" role="status" aria-live="polite"></div>
+      <div id="irrOutput" class="section farmer-plan-output" aria-live="polite"><div class="farmer-placeholder"><strong>Your watering plan will appear here.</strong><p>When you are ready, select “Get my watering plan”.</p></div></div>
     `;
 
-    root.appendChild(section);
+    const areaDetails=document.getElementById('farmerAreaDetails');
+    if(areaDetails&&areaDetails.parentNode===root)root.insertBefore(section,areaDetails);else root.appendChild(section);
 
     const $=id=>document.getElementById(id);
     const forecastCache=new Map();
+    let requestId=0;
+    let hasPlan=false;
+
+    function invalidate(message='Details changed. Select “Get my watering plan” to update.'){
+      requestId++;
+      $('irrCalculate').disabled=false;
+      $('irrCalculate').textContent='Get my watering plan';
+      $('irrInputError').hidden=true;
+      $('irrStatusMsg').textContent='';
+      if(hasPlan)$('irrOutput').innerHTML='<div class="farmer-placeholder"><strong>'+esc(message)+'</strong><p>Review your farm details before calculating again.</p></div>';
+    }
+
+    function openFarmMap(){
+      if(!areaDetails)return;
+      areaDetails.open=true;
+      areaDetails.scrollIntoView({block:'start',behavior:'smooth'});
+      farmWs?.focus({preventScroll:true});
+    }
+
+    function readInputs(){
+      return {watershed_id:$('irrWatershed').value,crop_id:$('irrCrop').value,area_acres:areaToAcres($('irrAcres').value,$('irrAreaUnit').value),sowing_date:$('irrSowingDate').value,reference_date:$('irrRefDate').value,irrigation_method:$('irrMethod').value,last_irrigation_date:$('irrLastIrr').value||null,soil_moisture_pct:$('irrSoilMoisture').value===''?null:Number($('irrSoilMoisture').value),soil_id:$('irrSoil').value,weather_mode:$('irrWeather').value==='live'?'typical':$('irrWeather').value,area_display:$('irrAcres').value+' '+$('irrAreaUnit').selectedOptions[0].textContent.toLowerCase()};
+    }
 
     async function update(){
-      const wsId=$('irrWatershed').value;
+      const params=readInputs();
+      const error=inputError(params);
+      if(error){
+        invalidate();
+        $('irrInputError').hidden=false;
+        $('irrInputError').textContent=error[1];
+        if(['irrRefDate','irrSoilMoisture'].includes(error[0]))$('irrAdvanced').open=true;
+        $(error[0]).focus();
+        return;
+      }
+      const currentRequest=++requestId;
+      hasPlan=true;
+      $('irrInputError').hidden=true;
+      $('irrCalculate').disabled=true;
+      $('irrCalculate').textContent='Calculating…';
+      $('irrOutput').innerHTML='<div class="farmer-placeholder"><strong>Preparing your watering plan…</strong><p>Checking the weather and estimated crop water needs.</p></div>';
+      const wsId=params.watershed_id;
       const weatherMode=$('irrWeather').value;
       let forecastDays=null;
       let forecastSource=null;
+      let fallbackReason='';
 
       if(weatherMode==='live'){
         const land=(reuseData?.land||[]).find(l=>l.watershed_id===wsId);
         const lat=land?.cropland_reference_lat||12.8249;
         const lon=land?.cropland_reference_lon||77.3099;
-        const key=`${wsId}:${$('irrRefDate').value}`;
-        if(forecastCache.has(key)){
+        const key=`${wsId}:${params.reference_date}`;
+        if(forecastCache.get(key)){
           const cached=forecastCache.get(key);
           forecastDays=cached?.days||null;
           forecastSource=cached?.source||null;
         }else{
-          $('irrStatusMsg').textContent='Checking 7-day Open-Meteo rainfall & ET0 forecast…';
+          $('irrStatusMsg').textContent='Checking the latest rainfall forecast…';
           try{
             const live=await fetchLiveForecast(lat,lon);
             forecastCache.set(key,live);
@@ -225,25 +311,21 @@ window.IRRIGATION_UI=(()=>{
             forecastCache.set(key,null);
           }
         }
+        if(!forecastCovers(forecastDays,params.reference_date)){
+          fallbackReason=forecastDays?'Live forecast does not cover all seven selected dates.':'Live weather is unavailable.';
+          forecastDays=null;forecastSource=null;
+        }
       }
 
+      if(currentRequest!==requestId)return;
       try{
         const res=R.recommend({
-          watershed_id:wsId,
-          crop_id:$('irrCrop').value,
-          area_acres:Number($('irrAcres').value),
-          sowing_date:$('irrSowingDate').value,
-          reference_date:$('irrRefDate').value,
-          irrigation_method:$('irrMethod').value,
-          last_irrigation_date:$('irrLastIrr').value||null,
-          soil_moisture_pct:$('irrSoilMoisture').value===''?null:Number($('irrSoilMoisture').value),
-          soil_id:$('irrSoil').value,
-          weather_mode:weatherMode==='live'?'typical':weatherMode,
+          ...params,
           forecast_days:forecastDays,
           forecast_source:forecastSource
         },{reuseData});
 
-        $('irrStatusMsg').textContent=`Weather basis: ${res.weather_source}${weatherMode==='live'&&!res.is_live_weather?' (live forecast unreachable offline — using historical ERA5/CHIRPS fallback)':''}.`;
+        $('irrStatusMsg').textContent=res.is_live_weather?'Weather: latest 7-day forecast.':`Weather: ${fallbackReason?fallbackReason+' ':''}Using historical weather estimates, not a live forecast.`;
 
         const rec=res.recommendation;
         const st=res.stage;
@@ -252,44 +334,57 @@ window.IRRIGATION_UI=(()=>{
         const bannerCls=rec.status==='irrigate_now'?'bad':rec.status==='irrigate_soon'?'warn':rec.status==='wait'?'good':'info';
 
         $('irrOutput').innerHTML=`
+          <div class="farmer-result-head"><div class="eyebrow">STEP 2 · YOUR WATERING PLAN</div><h2>Your estimated watering plan</h2><p>${esc(res.crop.name)} · ${esc(params.area_display)} · ${esc(res.method.name)}</p></div>
           <div class="irr-banner ${bannerCls}">
             <div>
-              <strong>${esc(rec.headline)}</strong>
-              <p>${esc(res.crop.name)} · ${fmt(res.area_acres,2)} acre(s) · ${esc(res.method.name)} · 7-day total: ${fmt(rec.weekly_volume_m3,1)} m³ (${fmt(rec.weekly_gross_mm,1)} mm)</p>
+              <strong>${esc(rec.status==='irrigate_now'?'Water today':rec.status==='irrigate_soon'?'Water in '+rec.days_until_irrigation+' day(s) — '+dayLabel(rec.next_irrigation_date):rec.status==='wait'?'No watering planned in the next 7 days':rec.headline)}</strong>
+              <p>${rec.next_irrigation_date?'The estimated amount for this watering is '+fmt(rec.volume_litres,0)+' litres.':'Check the daily plan below.'}</p>
             </div>
             ${statusBadge(rec.status)}
           </div>
 
-          ${renderStageTimeline(res.crop,st)}
-
-          <div class="metrics section">
+          <div class="metrics section farmer-plan-metrics">
             <div class="metric">
-              <div class="metric-label">Next irrigation timing</div>
-              <div class="metric-value">${esc(rec.next_irrigation_date||'None in 7d')}</div>
-              <div class="metric-note">${rec.days_until_irrigation===0?'Due immediately':rec.days_until_irrigation!=null?`In ${rec.days_until_irrigation} day(s)`:'No refill trigger in 7 days'}</div>
+              <div class="metric-label">Next watering</div>
+              <div class="metric-value">${esc(rec.next_irrigation_date?dayLabel(rec.next_irrigation_date):'Not needed')}</div>
+              <div class="metric-note">${rec.days_until_irrigation===0?'Today':rec.days_until_irrigation!=null?`In ${rec.days_until_irrigation} day(s)`:'Within the next 7 days'}</div>
             </div>
             <div class="metric">
-              <div class="metric-label">Next irrigation volume</div>
-              <div class="metric-value">${fmt(rec.volume_m3,1)} <small>m³</small></div>
-              <div class="metric-note">${fmt(rec.volume_litres,0)} litres · ${fmt(rec.gross_depth_mm,1)} mm gross (${fmt(rec.net_depth_mm,1)} mm net)</div>
+              <div class="metric-label">Water to apply next</div>
+              <div class="metric-value">${fmt(rec.volume_litres,0)} <small>L</small></div>
+              <div class="metric-note">About ${fmt(rec.volume_m3,1)} cubic metres</div>
             </div>
             <div class="metric">
-              <div class="metric-label">Available soil moisture</div>
-              <div class="metric-value">${fmt(soilState.current_moisture_pct,0)}% <small>of TAW</small></div>
-              <div class="metric-note">Depletion ${fmt(soilState.initial_depletion_mm,1)} / ${fmt(soilState.taw_mm,0)} mm (RAW ${fmt(soilState.raw_mm,0)} mm)</div>
+              <div class="metric-label">Estimated soil water now</div>
+              <div class="metric-value">${fmt(soilState.current_moisture_pct,0)}%</div>
+              <div class="metric-note">Of water available to the crop; not a live sensor reading</div>
             </div>
             <div class="metric">
-              <div class="metric-label">Rainfall adjustment</div>
-              <div class="metric-value">${rain.days_postponed>0?'+'+rain.days_postponed+'d':'0d'} <small>· -${fmt(rain.gross_saved_m3,1)} m³</small></div>
-              <div class="metric-note">${fmt(rain.total_forecast_rain_mm,1)} mm rain (${fmt(rain.effective_rain_mm,1)} mm effective)</div>
+              <div class="metric-label">Expected rain in 7 days</div>
+              <div class="metric-value">${fmt(rain.total_forecast_rain_mm,1)} <small>mm</small></div>
+              <div class="metric-note">${rain.gross_saved_m3>0?'May save about '+fmt(rain.gross_saved_m3*1000,0)+' litres of irrigation water':'No estimated irrigation saving'}</div>
             </div>
           </div>
 
-          <div class="note neutral section">${esc(rain.summary)}</div>
+          <div class="note neutral section">This is an estimate based on your inputs and weather. Check your field's moisture and local conditions before watering.</div>
+          <div class="farmer-week-head"><div><h3>What to do over the next 7 days</h3><p>Estimated total: about ${fmt(rec.weekly_volume_m3*1000,0)} litres. Daily values are rounded.</p></div></div>
+          ${renderSimpleSchedule(res)}
 
+          <details class="portal-disclosure section farmer-technical"><summary>See the calculation, graph &amp; detailed schedule</summary><div class="farmer-settings-body">
+          <p>Soil water is used by the crop each day and replenished by rain or irrigation. The plan uses FAO-56 crop-water calculations and assumed soil properties.</p>
+          ${renderStageTimeline(res.crop,st)}
+          <div class="details section">
+            <div class="detail">Water needed at the roots<strong>${fmt(rec.net_depth_mm,1)} mm</strong></div>
+            <div class="detail">Water applied including losses<strong>${fmt(rec.gross_depth_mm,1)} mm</strong></div>
+            <div class="detail">Total available soil water (TAW)<strong>${fmt(soilState.taw_mm,1)} mm</strong></div>
+            <div class="detail">Refill threshold (RAW)<strong>${fmt(soilState.raw_mm,1)} mm</strong></div>
+            <div class="detail">Starting depletion<strong>${fmt(soilState.initial_depletion_mm,1)} mm</strong></div>
+            <div class="detail">Effective rainfall<strong>${fmt(rain.effective_rain_mm,1)} mm</strong></div>
+          </div>
+          <div class="note neutral section">${esc(rain.summary)} Weather source: ${esc(res.weather_source)}.</div>
           <h3 class="section">7-day water balance &amp; irrigation schedule</h3>
+          <p class="subtle">The black line shows soil water used up by the end of each day. A red dot marks a watering day; watering resets the modeled deficit. Blue bars are crop water use and green bars are effective rain.</p>
           ${renderScheduleChart(res.schedule)}
-          <details class="portal-disclosure section"><summary>Detailed seven-day irrigation schedule</summary>
           <div class="table-wrap section">
             <table>
               <thead>
@@ -329,35 +424,42 @@ window.IRRIGATION_UI=(()=>{
                 </tr>
               </tfoot>
             </table>
-          </div></details>
-
-          <div class="grid equal section">
-            <div class="panel">
-              <div class="panel-head"><div><h3>Groundwater advisory</h3><p>Local stress evidence for ${esc(res.watershed_id)}</p></div></div>
-              ${renderGroundwater(farmerData,res)}
-            </div>
-            <div class="panel">
-              <div class="panel-head"><div><h3>Alternative water sources (STPs)</h3><p>Nearby treatment facilities &amp; crop suitability</p></div></div>
-              ${renderPlants(farmerData,res.watershed_id,res.crop)}
-            </div>
           </div>
-
           <details class="section">
             <summary class="subtle" style="cursor:pointer;font-weight:600">Model assumptions &amp; data provenance (${res.assumptions.length} items)</summary>
             <ul class="subtle" style="margin-top:8px;padding-left:20px">
               ${res.assumptions.map(a=>`<li>${esc(a)}</li>`).join('')}
             </ul>
           </details>
+          </div></details>
+
+          <details class="portal-disclosure section"><summary>Local groundwater conditions</summary><div class="farmer-settings-body">
+              <p class="subtle">Local groundwater evidence for ${esc(res.watershed_id)}.</p>
+              ${renderGroundwater(farmerData,res)}
+          </div></details>
+          <details class="portal-disclosure section"><summary>Other water sources (treatment plants)</summary><div class="farmer-settings-body">
+              <p class="subtle">Nearby treatment facilities and crop suitability. No delivery or suitability is verified.</p>
+              ${renderPlants(farmerData,res.watershed_id,res.crop)}
+          </div></details>
         `;
       }catch(err){
         $('irrOutput').innerHTML=`<div class="note">${esc(err.message)}</div>`;
+      }finally{
+        if(currentRequest===requestId){
+          $('irrCalculate').disabled=false;
+          $('irrCalculate').textContent='Get my watering plan';
+          $('irrOutput').scrollIntoView({block:'start',behavior:'smooth'});
+        }
       }
     }
 
-    ['irrWatershed','irrCrop','irrAcres','irrSowingDate','irrMethod','irrLastIrr','irrSoilMoisture','irrSoil','irrWeather','irrRefDate'].forEach(id=>{
+    ['irrWatershed','irrCrop','irrAcres','irrAreaUnit','irrSowingDate','irrMethod','irrLastIrr','irrSoilMoisture','irrSoil','irrWeather','irrRefDate'].forEach(id=>{
       const el=$(id);
-      if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',update);
+      if(el)el.addEventListener(el.tagName==='INPUT'?'input':'change',()=>invalidate());
     });
+    $('farmerPlanForm').addEventListener('submit',e=>{e.preventDefault();update();});
+    $('irrFindArea').addEventListener('click',openFarmMap);
+    $('farmOpenArea')?.addEventListener('click',openFarmMap);
 
     $('irrWatershed').addEventListener('change',()=>{
       const defSoil=R.WATERSHED_SOIL_DEFAULTS[$('irrWatershed').value];
@@ -371,38 +473,30 @@ window.IRRIGATION_UI=(()=>{
     $('irrResetBtn').addEventListener('click',()=>{
       $('irrCrop').value='finger_millet';
       $('irrAcres').value='1';
+      $('irrAreaUnit').value='acre';
       $('irrSowingDate').value=isoDaysAgo(45);
       $('irrMethod').value='drip';
-      $('irrLastIrr').value=isoDaysAgo(5);
+      $('irrLastIrr').value='';
       $('irrSoilMoisture').value='';
       $('irrSoil').value=R.WATERSHED_SOIL_DEFAULTS[$('irrWatershed').value]||'red_sandy_loam';
       $('irrWeather').value='live';
       $('irrRefDate').value=isoDaysAgo(0);
-      update();
+      hasPlan=false;invalidate();
+      $('irrOutput').innerHTML='<div class="farmer-placeholder"><strong>Your watering plan will appear here.</strong><p>Review the example values and calculate when ready.</p></div>';
     });
 
     if(farmWs){
       farmWs.addEventListener('change',()=>{
-        if([...$('irrWatershed').options].some(o=>o.value===farmWs.value)&&$('irrWatershed').value!==farmWs.value){
-          $('irrWatershed').value=farmWs.value;
-          $('irrSoil').value=R.WATERSHED_SOIL_DEFAULTS[farmWs.value]||'red_sandy_loam';
-          update();
+        const valid=[...$('irrWatershed').options].some(o=>o.value===farmWs.value);
+        if($('irrWatershed').value!==farmWs.value){
+          $('irrWatershed').value=valid?farmWs.value:'';
+          if(valid)$('irrSoil').value=R.WATERSHED_SOIL_DEFAULTS[farmWs.value]||'red_sandy_loam';
+          invalidate(valid?'Farm zone changed. Calculate a new plan.':'Choose one of the four agricultural zones to calculate a plan.');
+          if(!valid){$('irrInputError').textContent='Watering plans are available for the four agricultural zones. Choose one in the form.';$('irrInputError').hidden=false;}
         }
       });
     }
-    const farmMap=document.getElementById('farmMap');
-    if(farmMap){
-      farmMap.addEventListener('click',()=>setTimeout(()=>{
-        if(farmWs&&[...$('irrWatershed').options].some(o=>o.value===farmWs.value)&&$('irrWatershed').value!==farmWs.value){
-          $('irrWatershed').value=farmWs.value;
-          $('irrSoil').value=R.WATERSHED_SOIL_DEFAULTS[farmWs.value]||'red_sandy_loam';
-          update();
-        }
-      },0));
-    }
-
-    update();
   }
 
-  return {mount};
+  return {mount,areaToAcres,inputError,forecastCovers,renderSimpleSchedule};
 })();

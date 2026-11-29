@@ -5,6 +5,7 @@ const window={};
 const context=vm.createContext({window,console,Intl,Math,Number,Date});
 vm.runInContext(read('farmer_reuse_snapshot.js'),context);
 vm.runInContext(read('irrigation_recommender.js'),context);
+vm.runInContext(read('irrigation_ui.js'),context);
 
 const R=window.IRRIGATION_RECOMMENDER;
 const reuseData=window.FARMER_REUSE_DATA;
@@ -81,4 +82,26 @@ assert(dripRec.recommendation.weekly_volume_m3<floodRec.recommendation.weekly_vo
 // 6. Invalid area throws
 assert.throws(()=>R.recommend({watershed_id:'05-ARK-AGR-01',crop_id:'maize',area_acres:0,sowing_date:'2026-10-01',reference_date:'2026-11-28'},{reuseData}));
 
-console.log('PASS: FAO-56 crop stages, soil-water balance, rainfall postponement, groundwater advisory, and validation checks passed.');
+// Farmer-first inputs accept local land units, fractions and safe date ranges.
+const UI=window.IRRIGATION_UI;
+assert.equal(UI.areaToAcres('40','gunta'),1);
+assert.equal(UI.areaToAcres('0.05','acre'),0.05);
+assert(Math.abs(UI.areaToAcres('1','hectare')-2.4710538)<1e-6);
+assert(Math.abs(UI.areaToAcres('4046.8564224','sqm')-1)<1e-9);
+for(const value of ['','0','-1','abc'])assert.equal(UI.areaToAcres(value,'acre'),null);
+const valid={watershed_id:'05-ARK-AGR-03',crop_id:'finger_millet',area_acres:1.1,sowing_date:'2026-11-29',reference_date:'2026-11-29',last_irrigation_date:null,soil_moisture_pct:null};
+assert.equal(UI.inputError(valid),null);
+assert.equal(UI.inputError({...valid,last_irrigation_date:'2026-12-01'})[0],'irrLastIrr');
+assert.equal(UI.inputError({...valid,sowing_date:'2026-02-30'})[0],'irrSowingDate');
+assert.equal(UI.inputError({...valid,soil_moisture_pct:101})[0],'irrSoilMoisture');
+const sevenDays=Array.from({length:7},(_,i)=>{const d=new Date('2026-11-29T00:00:00Z');d.setUTCDate(d.getUTCDate()+i);return {date:d.toISOString().slice(0,10),et0_mm:4,rain_mm:0};});
+assert(UI.forecastCovers(sevenDays,'2026-11-29'));assert(!UI.forecastCovers(sevenDays,'2026-11-30'));assert(!UI.forecastCovers(sevenDays.slice(0,6),'2026-11-29'));
+const simple=UI.renderSimpleSchedule(dryNow);
+assert.equal((simple.match(/class="farmer-day /g)||[]).length,7);
+assert.match(simple,/About .* L/);assert.match(simple,/Water/);
+const uiSource=read('irrigation_ui.js');
+assert.match(uiSource,/id="farmerPlanForm" novalidate/);assert.match(uiSource,/id="irrAreaUnit"/);assert.match(uiSource,/Get my watering plan/);
+assert.match(uiSource,/<details class="portal-disclosure section farmer-settings" id="irrAdvanced">/);
+assert.match(read('gis_ui.js'),/<details class="portal-disclosure section farmer-area" id="farmerAreaDetails">/);
+
+console.log('PASS: FAO-56 crop stages, soil-water balance, rainfall postponement, groundwater advisory, and farmer-friendly unit, input, forecast and schedule checks.');
