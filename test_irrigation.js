@@ -84,6 +84,19 @@ assert.throws(()=>R.recommend({watershed_id:'05-ARK-AGR-01',crop_id:'maize',area
 
 // Farmer-first inputs accept local land units, fractions and safe date ranges.
 const UI=window.IRRIGATION_UI;
+vm.runInContext(read('farmer_snapshot.js'),context);
+const features=window.FARMER_DATA.features;
+for(const zone of reuseData.land){
+  const match=UI.locateWatershed(features,zone.cropland_reference_lat,zone.cropland_reference_lon);
+  assert.equal(match.status,'match');assert.equal(match.id,zone.watershed_id);
+}
+assert.equal(UI.locateWatershed(features,0,0).status,'outside');
+assert.equal(UI.locateWatershed(features,12.8,77.4,3000).status,'inaccurate');
+assert.equal(UI.locateWatershed(features,NaN,77.4).status,'invalid');
+const synthetic=[{id:'zone',rings:[[[77,12],[78,12],[78,13],[77,13]],[[77.4,12.4],[77.6,12.4],[77.6,12.6],[77.4,12.6]]]}];
+assert.equal(UI.locateWatershed(synthetic,12.5,77.5).status,'outside');
+assert.equal(UI.locateWatershed(synthetic,12.0001,77.2,100).status,'near_boundary');
+assert.equal(UI.locateWatershed([...synthetic,...synthetic],12.1,77.1).status,'ambiguous');
 assert.equal(UI.areaToAcres('40','gunta'),1);
 assert.equal(UI.areaToAcres('0.05','acre'),0.05);
 assert(Math.abs(UI.areaToAcres('1','hectare')-2.4710538)<1e-6);
@@ -101,6 +114,7 @@ assert.equal((simple.match(/class="farmer-day /g)||[]).length,7);
 assert.match(simple,/About .* L/);assert.match(simple,/Water/);
 const uiSource=read('irrigation_ui.js');
 assert.match(uiSource,/id="farmerPlanForm" novalidate/);assert.match(uiSource,/id="irrAreaUnit"/);assert.match(uiSource,/Get my watering plan/);
+assert.match(uiSource,/id="irrLocate"/);
 assert.match(uiSource,/<details class="portal-disclosure section farmer-settings" id="irrAdvanced">/);
 assert.match(read('gis_ui.js'),/<details class="portal-disclosure section farmer-area" id="farmerAreaDetails">/);
 

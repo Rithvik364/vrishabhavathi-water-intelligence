@@ -1,5 +1,6 @@
 """Test role and login routes directly; no network/socket access or real accounts required."""
-import io, tempfile, unittest, urllib.parse
+import io, os, tempfile, unittest, urllib.parse
+from unittest.mock import patch
 from pathlib import Path
 from types import SimpleNamespace
 from portal_server import Accounts, PortalHandler, access_for, can_access
@@ -52,8 +53,18 @@ class PortalTests(unittest.TestCase):
         valid=self.request('/login',form={'username':'sample_farmer','password':'sample-password-1','role':'farmer'})
         self.assertEqual(valid[1],'/farmer.html');self.assertIn('HttpOnly',valid[2]);self.assertIn('SameSite=Strict',valid[2]);self.assertNotIn('sample-password',valid[2])
         valid=self.request('/login',form={'username':'sample_dev','password':'sample-password-2','role':'developer'});self.assertEqual(valid[1],'/dashboard.html')
-        forbidden=self.request('/register',form={'username':'test_new','password':'test-password-01','role':'developer'});self.assertIn('forbidden',forbidden[1]);self.assertIsNone(self.a.verify('test_new','test-password-01','developer'))
+        with patch.dict(os.environ,{'DEVELOPER_INVITE_CODE':''}):
+            forbidden=self.request('/register',form={'username':'test_new','password':'test-password-01','role':'developer'});self.assertIn('invite_unconfigured',forbidden[1]);self.assertIsNone(self.a.verify('test_new','test-password-01','developer'))
         result=self.request('/register',form={'username':'test_new','password':'test-password-01','role':'farmer'});self.assertIn('created',result[1]);self.assertEqual(self.a.verify('test_new','test-password-01','farmer')['role'],'farmer')
         token=self.a.issue({'role':'farmer'});self.assertEqual(self.a.principal(token)['role'],'farmer');self.a.revoke(token);self.assertIsNone(self.a.principal(token))
+
+    def test_developer_signup(self):
+        code='test-only-developer-invitation-code-12345'
+        form={'username':'new_dev','password':'test-password-01','role':'developer'}
+        with patch.dict(os.environ,{'DEVELOPER_INVITE_CODE':code}):
+            self.assertIn('invite_invalid',self.request('/register',form=form)[1])
+            self.assertIsNone(self.a.verify('new_dev','test-password-01','developer'))
+            self.assertIn('created',self.request('/register',form=dict(form,invite_code=code))[1])
+            self.assertEqual(self.request('/login',form=form)[1],'/dashboard.html')
 
 if __name__=='__main__': unittest.main()

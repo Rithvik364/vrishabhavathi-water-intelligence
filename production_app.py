@@ -62,6 +62,12 @@ def username_ok(v):
 def password_ok(v):
     return isinstance(v, str) and PASSWORD_MIN <= len(v) <= 128
 
+def developer_invite_ok(configured, supplied):
+    # Fail closed when the administrator has not configured a strong invite.
+    return (isinstance(configured,str) and 24<=len(configured)<=256
+            and isinstance(supplied,str) and 24<=len(supplied)<=256
+            and hmac.compare_digest(configured.encode('utf-8'),supplied.encode('utf-8')))
+
 def digest(value):
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
@@ -146,6 +152,7 @@ def create_app(config=None):
     app.config.update(
         SECRET_KEY=default_secret,
         DATABASE_URL=os.environ.get('DATABASE_URL',''),
+        DEVELOPER_INVITE_CODE=os.environ.get('DEVELOPER_INVITE_CODE',''),
         SESSION_COOKIE_NAME='water_csrf',
         SESSION_COOKIE_SECURE=True, SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE='Strict',
         MAX_CONTENT_LENGTH=8192, MAX_FORM_MEMORY_SIZE=8192, MAX_FORM_PARTS=10,
@@ -200,7 +207,7 @@ def create_app(config=None):
         response.headers['X-Content-Type-Options']='nosniff'
         response.headers['Referrer-Policy']='same-origin'
         response.headers['X-Frame-Options']='DENY'
-        response.headers['Permissions-Policy']='camera=(), microphone=(), geolocation=()'
+        response.headers['Permissions-Policy']='camera=(), microphone=(), geolocation='+('(self)' if request.path=='/farmer.html' else '()')
         # Existing legacy map uses these specific CDN libraries and tile providers.
         # The ordinary portals only need self-hosted scripts and the farmer's
         # existing weather request to Open-Meteo for a public watershed centroid.
@@ -245,9 +252,16 @@ def create_app(config=None):
         if not rate_allowed(engine,'peer:'+peer,120) or not rate_allowed(engine,'account:'+scope,8):
             return redirect('/login.html?role='+role+'&message=limited',303)
         if request.path=='/register':
-            if role!='farmer': abort(403)
-            result=create_account(engine,username,password,'farmer')
-            return redirect('/login.html?role=farmer&message='+result,303)
+            if role=='developer':
+                if not rate_allowed(engine,'developer-registration:'+peer,6):
+                    return redirect('/login.html?role=developer&mode=register&message=limited',303)
+                invite=app.config['DEVELOPER_INVITE_CODE']
+                if not isinstance(invite,str) or not 24<=len(invite)<=256:
+                    return redirect('/login.html?role=developer&mode=register&message=invite_unconfigured',303)
+                if not developer_invite_ok(invite,request.form.get('invite_code','')):
+                    return redirect('/login.html?role=developer&mode=register&message=invite_invalid',303)
+            result=create_account(engine,username,password,role)
+            return redirect('/login.html?role='+role+('&mode=register' if result!='created' else '')+'&message='+result,303)
         with engine.connect() as conn:
             row=conn.execute(select(users).where(users.c.username_key==username.casefold())).mappings().first() if username_ok(username) else None
         valid=check_password_hash(row['password_hash'] if row else dummy_hash,password[:128]) if isinstance(password,str) else False

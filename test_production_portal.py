@@ -11,7 +11,8 @@ class HostedPortalTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory()
         self.config={'TESTING':True,'SECRET_KEY':'test-only-secret-not-used-in-deployment-123456',
             'DATABASE_URL':'sqlite:///'+str(Path(self.temp.name)/'test.sqlite3'),
-            'TRUSTED_HOSTS':['localhost'],'SESSION_COOKIE_SECURE':True}
+            'TRUSTED_HOSTS':['localhost'],'SESSION_COOKIE_SECURE':True,
+            'DEVELOPER_INVITE_CODE':'test-only-developer-invitation-code-12345'}
         self.app=create_app(self.config)
         self.engine=self.app.extensions['water_engine'];create_schema(self.engine)
         self.assertEqual(bootstrap_developer(self.engine,'demo_developer','demo-dev-test-01'),'created')
@@ -39,7 +40,7 @@ class HostedPortalTests(unittest.TestCase):
         for private in ['/production_app.py','/wsgi.py','/portal_state/accounts.sqlite3','/.gitignore','/requirements-deploy.txt']:
             self.assertEqual(self.get(private).status_code,404)
         self.assertEqual(self.post('/register',{'username':'field_user','password':'demo-field-123','role':'farmer'},token=False).status_code,403)
-        self.assertEqual(self.post('/register',{'username':'unauthorized_dev','password':'demo-dev-test-02','role':'developer'}).status_code,403)
+        self.assertIn('message=invite_invalid',self.post('/register',{'username':'unauthorized_dev','password':'demo-dev-test-02','role':'developer'}).location)
         result=self.post('/register',{'username':'field_user','password':'demo-field-123','role':'farmer'})
         self.assertIn('message=created',result.location)
         self.assertIn('message=exists',self.post('/register',{'username':'FIELD_USER','password':'demo-field-123','role':'farmer'}).location)
@@ -51,6 +52,8 @@ class HostedPortalTests(unittest.TestCase):
         for path in ['/farmer.html','/farmer.js','/farmer_snapshot.js','/irrigation_recommender.js','/irrigation_ui.js','/reuse_solver.js']:
             self.assertEqual(self.get(path).status_code,200,path)
         self.assertIn('https://api.open-meteo.com',self.get('/farmer.html').headers['Content-Security-Policy'])
+        self.assertIn('geolocation=(self)',self.get('/farmer.html').headers['Permissions-Policy'])
+        self.assertIn('geolocation=()',self.get('/user.html').headers['Permissions-Policy'])
         self.assertEqual(self.get('/dashboard_snapshot.js').status_code,403)
         self.assertEqual(self.get('/reuse_solver_v2.js').status_code,403)
         self.assertEqual(self.get('/lake_upgrade/results/measured_training_v4.csv').status_code,403)
@@ -61,6 +64,21 @@ class HostedPortalTests(unittest.TestCase):
         for path in ['/dashboard.html','/dashboard_snapshot.js','/reuse_solver_v2.js','/reuse_snapshot.js','/gis_snapshot.js','/legacy_dashboard.html','/reuse_optimization/data/supplementary/pmksy_profiles.json','/gis_handoff/data/watersheds.geojson','/lake_upgrade/results/measured_training_v4.csv','/lake_upgrade/results/corridor_spatial_estimates.csv']:
             self.assertEqual(self.get(path).status_code,200,path)
         self.assertEqual(self.post('/logout',csrf_path='/dashboard.html').status_code,303)
+    def test_developer_signup(self):
+        form={'username':'new_dev','password':'demo-dev-test-02','role':'developer'}
+        self.assertIn('message=invite_invalid',self.post('/register',form).location)
+        with self.engine.connect() as conn:
+            self.assertIsNone(conn.execute(select(users).where(users.c.username_key=='new_dev')).first())
+        code=self.app.config['DEVELOPER_INVITE_CODE']
+        self.app.config['DEVELOPER_INVITE_CODE']=''
+        self.assertIn('message=invite_unconfigured',self.post('/register',dict(form,invite_code=code)).location)
+        self.app.config['DEVELOPER_INVITE_CODE']=code
+        self.assertEqual(self.post('/register',dict(form,invite_code=code),token=False).status_code,403)
+        self.assertIn('message=created',self.post('/register',dict(form,invite_code=code)).location)
+        self.assertEqual(self.auth('new_dev','demo-dev-test-02','developer').location,'/dashboard.html')
+        self.assertEqual(self.get('/dashboard.html').status_code,200)
+        self.assertEqual(self.get('/farmer.html').status_code,303)
+        self.assertIn('geolocation=()',self.get('/dashboard.html').headers['Permissions-Policy'])
     def test_persistence_and_secrets(self):
         self.post('/register',{'username':'field_user','password':'demo-field-123','role':'farmer'})
         self.auth('field_user','demo-field-123','farmer')

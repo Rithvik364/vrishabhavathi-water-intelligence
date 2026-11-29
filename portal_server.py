@@ -16,6 +16,8 @@ DEV_ONLY={'dashboard.html','dashboard.js','dashboard_snapshot.js','gis_snapshot.
 DEV_EXT={'.csv','.json','.geojson','.md','.png','.jpg','.jpeg','.svg','.pdf','.txt','.html','.js','.css','.tif'}
 def username_ok(v): return bool(re.fullmatch(r'[A-Za-z0-9_.-]{3,40}',v or ''))
 def password_ok(v): return isinstance(v,str) and 10<=len(v)<=128
+def developer_invite_ok(configured,supplied):
+    return isinstance(configured,str) and 24<=len(configured)<=256 and isinstance(supplied,str) and 24<=len(supplied)<=256 and hmac.compare_digest(configured.encode('utf-8'),supplied.encode('utf-8'))
 def derive(password,salt): return hashlib.pbkdf2_hmac('sha256',password.encode('utf-8'),salt,ITERATIONS)
 
 class Accounts:
@@ -135,9 +137,14 @@ class PortalHandler(BaseHTTPRequestHandler):
         role=get('role') if get('role') in ROLES else 'farmer'
         if not self.accounts.allowed_attempt(self.client_address[0]):self.redirect(f'/login.html?role={role}&message=limited');return
         if path=='/register':
-            # Public registration is strictly farmer-only; developer provisioning is local CLI only.
-            result=self.accounts.create(get('username'),get('password'),'farmer') if get('role')=='farmer' else 'forbidden'
-            self.redirect(f'/login.html?role=farmer&message={result}');return
+            if get('role') not in ROLES:self.reply(403,b'Access denied.');return
+            if role=='developer':
+                invite=os.environ.get('DEVELOPER_INVITE_CODE','')
+                if not 24<=len(invite)<=256:self.redirect('/login.html?role=developer&mode=register&message=invite_unconfigured');return
+                if not developer_invite_ok(invite,get('invite_code')):self.redirect('/login.html?role=developer&mode=register&message=invite_invalid');return
+            result=self.accounts.create(get('username'),get('password'),role)
+            extra='&mode=register' if result!='created' else ''
+            self.redirect(f'/login.html?role={role}{extra}&message={result}');return
         user=self.accounts.verify(get('username'),get('password'),role)
         if not user:self.redirect(f'/login.html?role={role}&message=invalid');return
         self.accounts.revoke(self.cookie()); token=self.accounts.issue(user)

@@ -29,6 +29,31 @@ window.IRRIGATION_UI=(()=>{
     return null;
   }
   function forecastCovers(days,referenceDate){return Array.isArray(days)&&days.length>=7&&days.slice(0,7).every((d,i)=>{const expected=new Date(referenceDate+'T00:00:00Z');expected.setUTCDate(expected.getUTCDate()+i);return d.date===expected.toISOString().slice(0,10)&&Number.isFinite(d.et0_mm)&&d.et0_mm>=0&&Number.isFinite(d.rain_mm)&&d.rain_mm>=0;});}
+  // Coordinates are matched locally against the supplied geographic boundaries.
+  // Ring parity follows the same even-odd rule as the rendered watershed map.
+  function locateWatershed(features,lat,lon,accuracy=0){
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180)return {status:'invalid'};
+    if(Number.isFinite(accuracy)&&accuracy>2000)return {status:'inaccurate'};
+    const mx=111320*Math.cos(lat*Math.PI/180),my=110540;
+    const matches=[];
+    for(const feature of features||[]){
+      let inside=false,minEdge=Infinity;
+      for(const ring of feature.rings||[]){
+        for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+          const [a,b]=ring[i],[c,d]=ring[j];
+          if((b>lat)!==(d>lat)&&lon<(c-a)*(lat-b)/(d-b)+a)inside=!inside;
+          const ax=(a-lon)*mx,ay=(b-lat)*my,cx=(c-lon)*mx,cy=(d-lat)*my,dx=cx-ax,dy=cy-ay;
+          const length=dx*dx+dy*dy,t=length?Math.max(0,Math.min(1,-(ax*dx+ay*dy)/length)):0;
+          minEdge=Math.min(minEdge,Math.hypot(ax+t*dx,ay+t*dy));
+        }
+      }
+      if(inside||minEdge<0.05)matches.push({id:feature.id,minEdge});
+    }
+    if(matches.length!==1)return {status:matches.length?'ambiguous':'outside'};
+    const {id,minEdge}=matches[0];
+    if(Number.isFinite(accuracy)&&accuracy>0&&minEdge<accuracy)return {status:'near_boundary',id};
+    return {status:'match',id};
+  }
 
   function isoDaysAgo(n){
     const d=new Date(Date.now()-n*86400000);
@@ -217,7 +242,7 @@ window.IRRIGATION_UI=(()=>{
       </div>
       <form id="farmerPlanForm" novalidate>
         <div class="farmer-form-grid">
-          <div class="field"><label for="irrWatershed">Where is your farm?</label><select id="irrWatershed">${opts([['','Choose a farm zone'],...wsChoices],initialWs)}</select><button class="farmer-link" id="irrFindArea" type="button">Not sure? Find your area on the map</button></div>
+          <div class="field"><label for="irrWatershed">Where is your farm?</label><select id="irrWatershed">${opts([['','Choose a farm zone'],...wsChoices],initialWs)}</select><div class="farmer-location-actions"><button class="button outline small" id="irrLocate" type="button">Use my location</button><button class="farmer-link" id="irrFindArea" type="button">Find area on map</button></div><small id="irrLocationStatus" role="status" aria-live="polite">Location matching stays on this device.</small></div>
           <div class="field"><label for="irrCrop">What are you growing?</label><select id="irrCrop">${opts(Object.values(R.CROPS).map(c=>[c.id,c.name]),'finger_millet')}</select><small>Choose the crop you want to water.</small></div>
           <div class="field"><label for="irrAcres">How large is your farm?</label><div class="farmer-unit-field"><input id="irrAcres" inputmode="decimal" type="number" min="0" step="any" value="1"><select id="irrAreaUnit" aria-label="Land area unit">${opts(areaUnits,'acre')}</select></div><small>Enter any positive size, including decimals.</small></div>
           <div class="field"><label for="irrSowingDate">When did you plant the crop?</label><input id="irrSowingDate" type="date" value="${isoDaysAgo(45)}"><small>Used to estimate the crop's growth stage.</small></div>
@@ -262,6 +287,34 @@ window.IRRIGATION_UI=(()=>{
       areaDetails.open=true;
       areaDetails.scrollIntoView({block:'start',behavior:'smooth'});
       farmWs?.focus({preventScroll:true});
+    }
+
+    function detectLocation(){
+      const button=$('irrLocate'),status=$('irrLocationStatus'),geo=window.navigator?.geolocation;
+      if(!geo){status.textContent='Location is unavailable on this device. Choose your zone manually.';return;}
+      button.disabled=true;status.textContent='Requesting device location…';
+      const finish=message=>{button.disabled=false;status.textContent=message;};
+      geo.getCurrentPosition(position=>{
+        const {latitude,longitude,accuracy}=position.coords;
+        const result=locateWatershed(farmerData?.features,latitude,longitude,accuracy);
+        if(result.status==='outside'){finish('Your location is outside the mapped corridor. Choose a zone manually if your farm is inside it.');return;}
+        if(result.status!=='match'){
+          finish(result.status==='near_boundary'?'Your location is close to a watershed boundary. Please confirm the zone on the map.':'The location is not accurate enough to select a zone. Try again or choose manually.');
+          return;
+        }
+        const zone=result.id,eligible=wsChoices.some(([id])=>id===zone);
+        if(farmWs&&[...farmWs.options].some(o=>o.value===zone)){farmWs.value=zone;farmWs.dispatchEvent(new Event('change',{bubbles:true}));}
+        if(eligible){
+          $('irrWatershed').value=zone;
+          $('irrWatershed').dispatchEvent(new Event('change',{bubbles:true}));
+          finish('Selected '+(zoneNames[zone]||zone)+'. Confirm that this is your farm area.');
+        }else{
+          $('irrWatershed').value='';invalidate();
+          finish('Detected '+zone.replace('05-ARK-','')+'. This is not one of the four agricultural model zones. Choose your farm zone manually.');
+        }
+      },error=>{
+        finish(error.code===1?'Location permission was not granted. You can choose your zone manually.':'Unable to determine location. Try again or choose your zone manually.');
+      },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
     }
 
     function readInputs(){
@@ -459,6 +512,7 @@ window.IRRIGATION_UI=(()=>{
     });
     $('farmerPlanForm').addEventListener('submit',e=>{e.preventDefault();update();});
     $('irrFindArea').addEventListener('click',openFarmMap);
+    $('irrLocate').addEventListener('click',detectLocation);
     $('farmOpenArea')?.addEventListener('click',openFarmMap);
 
     $('irrWatershed').addEventListener('change',()=>{
@@ -498,5 +552,5 @@ window.IRRIGATION_UI=(()=>{
     }
   }
 
-  return {mount,areaToAcres,inputError,forecastCovers,renderSimpleSchedule};
+  return {mount,areaToAcres,inputError,forecastCovers,renderSimpleSchedule,locateWatershed};
 })();

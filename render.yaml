@@ -19,6 +19,8 @@ services:
         sync: false
       - key: BOOTSTRAP_DEVELOPER_PASSWORD
         sync: false
+      - key: DEVELOPER_INVITE_CODE
+        generateValue: true
 databases:
   - name: water-intelligence-db
     plan: free
