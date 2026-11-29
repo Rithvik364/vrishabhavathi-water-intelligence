@@ -222,8 +222,10 @@ window.IRRIGATION_UI=(()=>{
           <div class="field"><label for="irrAcres">How large is your farm?</label><div class="farmer-unit-field"><input id="irrAcres" inputmode="decimal" type="number" min="0" step="any" value="1"><select id="irrAreaUnit" aria-label="Land area unit">${opts(areaUnits,'acre')}</select></div><small>Enter any positive size, including decimals.</small></div>
           <div class="field"><label for="irrSowingDate">When did you plant the crop?</label><input id="irrSowingDate" type="date" value="${isoDaysAgo(45)}"><small>Used to estimate the crop's growth stage.</small></div>
           <div class="field"><label for="irrMethod">How do you water the crop?</label><select id="irrMethod">${opts(Object.values(R.METHODS).map(m=>[m.id,m.name]),'drip')}</select><small>Choose your usual watering method.</small></div>
-          <div class="field"><label for="irrLastIrr">When did you last water? <span class="farmer-optional">Optional</span></label><input id="irrLastIrr" type="date" value=""><small>Leave blank if you are not sure.</small></div>
+          <div class="field"><label for="irrLastIrr">When did you last water? <span class="farmer-optional">Optional</span></label><input id="irrLastIrr" type="date" value="${isoDaysAgo(5)}"><small>Change the example date, or leave blank if unknown.</small></div>
         </div>
+        <div class="farmer-form-actions"><button class="button farmer-submit" id="irrCalculate" type="submit">Get my watering plan</button><span>Uses your crop, farm size and weather.</span></div>
+        <p id="irrInputError" class="farmer-input-error" role="alert" hidden></p>
         <details class="portal-disclosure section farmer-settings" id="irrAdvanced"><summary>More settings (optional)</summary><div class="farmer-settings-body">
           <p class="subtle">The app chooses defaults for your area. Change these only if you have more information.</p>
           <div class="farmer-form-grid">
@@ -233,8 +235,6 @@ window.IRRIGATION_UI=(()=>{
             <div class="field"><label for="irrRefDate">Start the plan on</label><input id="irrRefDate" type="date" value="${isoDaysAgo(0)}"><small>Today is selected by default.</small></div>
           </div>
         </div></details>
-        <div class="farmer-form-actions"><button class="button farmer-submit" id="irrCalculate" type="submit">Get my watering plan</button><span>Uses your crop, farm size and weather.</span></div>
-        <p id="irrInputError" class="farmer-input-error" role="alert" hidden></p>
       </form>
       <div id="irrStatusMsg" class="subtle section" role="status" aria-live="polite"></div>
       <div id="irrOutput" class="section farmer-plan-output" aria-live="polite"><div class="farmer-placeholder"><strong>Your watering plan will appear here.</strong><p>When you are ready, select “Get my watering plan”.</p></div></div>
@@ -366,7 +366,7 @@ window.IRRIGATION_UI=(()=>{
             </div>
           </div>
 
-          <div class="note neutral section">This is an estimate based on your inputs and weather. Check your field's moisture and local conditions before watering.</div>
+          <div class="note neutral section">This is an estimate based on your inputs and weather. Check your field's moisture and local conditions before watering.${!params.last_irrigation_date&&params.soil_moisture_pct==null?' Since no last watering date or soil water was entered, the model estimates depletion from planting and may overestimate water needs. Enter either value if known for a better estimate.':''}</div>
           <div class="farmer-week-head"><div><h3>What to do over the next 7 days</h3><p>Estimated total: about ${fmt(rec.weekly_volume_m3*1000,0)} litres. Daily values are rounded.</p></div></div>
           ${renderSimpleSchedule(res)}
 
@@ -476,7 +476,7 @@ window.IRRIGATION_UI=(()=>{
       $('irrAreaUnit').value='acre';
       $('irrSowingDate').value=isoDaysAgo(45);
       $('irrMethod').value='drip';
-      $('irrLastIrr').value='';
+      $('irrLastIrr').value=isoDaysAgo(5);
       $('irrSoilMoisture').value='';
       $('irrSoil').value=R.WATERSHED_SOIL_DEFAULTS[$('irrWatershed').value]||'red_sandy_loam';
       $('irrWeather').value='live';
