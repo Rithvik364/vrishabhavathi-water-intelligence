@@ -39,6 +39,8 @@ assert.equal(run('state.modelTab'),'summary');assert(!nodes.get('content').inner
 view('models',{modelTab:'groundwater'});assert.match(nodes.get('content').innerHTML,/Regional V4 stress classifier/);assert(!nodes.get('content').innerHTML.includes('V3 Refined'));
 view('models',{modelTab:'lake'});assert.match(nodes.get('content').innerHTML,/Expanded spatial model/);assert(!nodes.get('content').innerHTML.includes('New candidate'));
 view('data');
+assert.deepEqual([...nodes.get('navigation').innerHTML.matchAll(/data-open="([^"]+)"/g)].map(m=>m[1]),['overview','groundwater','lakes','stp','gis','reuse']);
+assert.match(nodes.get('content').innerHTML,/Data freshness alerts/);
 assert.equal(d.lakes.filter(l=>l.corridor).length,11);assert.equal(d.telemetryForecasts.filter(r=>r.horizon_days===30&&r.q50!==null).length,3);assert.equal(d.telemetryForecasts.filter(r=>r.sensor==='Bang Uni Ars Ls_1'&&r.q50===null).length,2);assert.equal(d.lakes.filter(l=>l.forecast?.pred_bod_mgl===null).length,1);
 // The actual Farmer portal retains crop irrigation planning but does not mount
 // the redundant watershed-scale demand estimator.
