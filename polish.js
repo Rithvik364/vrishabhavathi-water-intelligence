@@ -72,3 +72,42 @@
   win.addEventListener('pageshow',event=>{if(event.persisted){const value=get(key);if(valid(value))applyTheme(value);}});
   win.addEventListener('storage',event=>{if(event.key===key&&valid(event.newValue))applyTheme(event.newValue)});
 })();
+
+/* Secondary information stays accessible without occupying the primary workspace. */
+window.PORTAL_DISCLOSURES=(()=>{
+  const titles={
+    overview:['Corridor lake BOD','Groundwater monitoring','Model portfolio'],
+    groundwater:['Rainfall at selected well','Forecast audit','Stress classification audit','Seasonal well directory','Retrospective regression','Initial telemetry stress challenger','Atlas provisional historical rounds','Expanded coordinate inventory'],
+    lakes:['Model provenance','Byramangala outlet chart (separate reference)','Lake station directory','Lake model expansion and validation'],
+    stp:[],
+    gis:['Mapped monitoring & treatment assets','STP proximity screening','All watershed scores'],
+    reuse:['Watershed demand coverage','Fairness coverage','Policy comparison','Historical irrigation evidence','Groundwater priority evidence','Weather and supply sensitivity','STP source constraints','Archived effluent evidence','Allocation table','Data evidence'],
+    models:[],
+    data:['Dataset catalog','Model exports & documentation'],
+    farmer:['Nearby treatment plants','Estimate irrigation volume']
+  };
+  function wrap(panel,title,onOpen){
+    if(!panel||panel.parentElement?.matches('details.portal-disclosure'))return;
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    details.className='portal-disclosure'+(panel.classList.contains('section')?' section':'');
+    summary.textContent=title;
+    details.appendChild(summary);
+    panel.replaceWith(details);
+    panel.classList.remove('section');
+    details.appendChild(panel);
+    if(onOpen)details.addEventListener('toggle',()=>{if(details.open)onOpen();});
+  }
+  function mount(root,scope,onOpen){
+    if(!root)return;
+    const selected=new Set(titles[scope]||[]);
+    root.querySelectorAll('.panel').forEach(panel=>{
+      const h=panel.querySelector(':scope > .panel-head h2, :scope > .panel-head h3');
+      if(h&&selected.has(h.textContent.trim()))wrap(panel,h.textContent.trim(),onOpen);
+    });
+    if(scope==='reuse'){
+      const profiles=root.querySelector('#reuseDemandProfiles');
+      if(profiles)wrap(profiles,'Demand assumption comparison',onOpen);
+    }
+  }
+  return {mount};
+})();

@@ -29,11 +29,15 @@ view('groundwater',{gwTab:'rainfall',rainId:Object.keys(d.rain)[0]});view('groun
 for(const l of d.lakes){view('lakes',{lakeScope:'all',lake:l.id,lakeParam:'bod',lakeMode:'history'})}
 for(const param of ['do','ph','cod','nitrate','conductivity','temperature','turbidity','tds'])view('lakes',{lake:'kengeritank',lakeParam:param,lakeMode:'history'});
 view('lakes',{lake:'kengeritank',lakeParam:'bod',lakeMode:'test'});view('lakes',{lakeScope:'byramangala',lakeMode:'history'});assert.match(nodes.get('content').innerHTML,/Approximate digitization/);
-for(const l of Object.values(d.legacyLake.lakes))view('lakes',{lakeScope:'legacy',lake:l.lake_id,lakeParam:'bod'});
+view('lakes',{lakeScope:'legacy',lake:'kengeritank',lakeParam:'bod'});assert.equal(run('state.lakeScope'),'corridor');assert(!nodes.get('content').innerHTML.includes('Legacy baseline (131 stations)'));assert.match(nodes.get('content').innerHTML,/Latest spatial BOD/);
 for(const p of d.stp.plants){view('stp',{plant:p.stp_id,stpInputs:null,stpMode:'history'});assert.match(nodes.get('stpResult').innerHTML,/Predicted inflow/);view('stp',{stpMode:'test'});}
 let n=0,maxErr=0;
 for(const [id,rows] of Object.entries(d.stp.test_predictions))for(const r of rows){const date=r.date, actual=d.stp.daily_series[id].find(o=>o.date===date);if(!actual)continue;const p={stp_id:id,date,prev_day_inflow_mld:r.prev_day_inflow_mld,rainfall_mm:r.rainfall_mm,rain_3d_sum_mm:r.rain_3d_sum_mm,power_failure_flag:actual.power_failure_flag,maintenance_flag:actual.maintenance_flag};const out=run(`stpPredict(${JSON.stringify(p)})`);assert(out);maxErr=Math.max(maxErr,Math.abs(out.predicted_inflow_mld-r.predicted_inflow_mld));n++}
 assert(n===370);assert(maxErr<.002,`STP browser model mismatch ${maxErr}`);
-for(const modelTab of ['summary','groundwater','telemetry','lake','stp','archive'])view('models',{modelTab});for(const modelScope of ['corridor','all_matched_lakes','noncorridor'])for(const modelPeriod of ['july2026_post_selection_retrospective','dec2025_jun2026_development'])view('models',{modelTab:'lake',modelScope,modelPeriod});view('data');
+for(const modelTab of ['summary','groundwater','telemetry','lake','stp','archive'])view('models',{modelTab});
+assert.equal(run('state.modelTab'),'summary');assert(!nodes.get('content').innerHTML.includes('Legacy baseline'));
+view('models',{modelTab:'groundwater'});assert.match(nodes.get('content').innerHTML,/Regional V4 stress classifier/);assert(!nodes.get('content').innerHTML.includes('V3 Refined'));
+view('models',{modelTab:'lake'});assert.match(nodes.get('content').innerHTML,/Expanded spatial model/);assert(!nodes.get('content').innerHTML.includes('New candidate'));
+view('data');
 assert.equal(d.lakes.filter(l=>l.corridor).length,11);assert.equal(d.telemetryForecasts.filter(r=>r.horizon_days===30&&r.q50!==null).length,3);assert.equal(d.telemetryForecasts.filter(r=>r.sensor==='Bang Uni Ars Ls_1'&&r.q50===null).length,2);assert.equal(d.lakes.filter(l=>l.forecast?.pred_bod_mgl===null).length,1);
-console.log(`PASS: all navigation views, 8 wells, 10 sensors × 2 horizons, 102 measured and 131 legacy lakes, parameter views, scenarios and benchmarks. STP ${n} archived predictions reproduced; max difference ${maxErr.toFixed(4)} MLD.`);
+console.log(`PASS: all navigation views, 8 wells, 10 sensors × 2 horizons, 102 measured lakes, selected model views, parameters and scenarios. STP ${n} archived predictions reproduced; max difference ${maxErr.toFixed(4)} MLD.`);

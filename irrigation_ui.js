@@ -291,6 +291,7 @@ window.IRRIGATION_UI=(()=>{
 
           <h3 class="section">7-day water balance &amp; irrigation schedule</h3>
           ${renderScheduleChart(res.schedule)}
+          <details class="portal-disclosure section"><summary>Detailed seven-day irrigation schedule</summary>
           <div class="table-wrap section">
             <table>
               <thead>
@@ -330,7 +331,7 @@ window.IRRIGATION_UI=(()=>{
                 </tr>
               </tfoot>
             </table>
-          </div>
+          </div></details>
 
           <div class="grid equal section">
             <div class="panel">

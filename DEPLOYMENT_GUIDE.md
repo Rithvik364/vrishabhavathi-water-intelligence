@@ -1,7 +1,7 @@
 # Deploy Water Intelligence
 
 This copy retains the developer, farmer, and public user portals, all model snapshots,
-seven maps, irrigation recommendations and CSV exports. `portal_server.py` remains
+four integrated maps, irrigation recommendations and CSV exports. `portal_server.py` remains
 available for offline use. **Online hosting uses `production_app.py` and `wsgi.py`.**
 
 ## Deployment requirements
@@ -64,7 +64,7 @@ https://render.com/docs/blueprint-spec, https://render.com/docs/free.
 ## Acceptance checklist on the hosted HTTPS site
 
 - [ ] Landing page and public User Portal open without login.
-- [ ] All seven map layers and 16 display modes show correct data and explanations.
+- [ ] All four map layers and 15 display modes show correct data and explanations.
 - [ ] Farmer account creation, login, logout, repeat login and irrigation recommendations work.
 - [ ] Developer login opens dashboard; groundwater, lake, STP, GIS and reuse results render.
 - [ ] Farmer cannot access developer-only resources; anonymous visitors cannot access the

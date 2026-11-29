@@ -1,4 +1,4 @@
-/* Validate the public summary, seven map layers, scenario parity and UI interactions. */
+/* Validate the public summary, four map layers, scenario parity and UI interactions. */
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync(path.join(__dirname,f),'utf8');
 const window={};const ctx=vm.createContext({window,console,Intl,Date});
@@ -14,7 +14,11 @@ const byram=d.assets.find(a=>a.asset_id==='byramangalatank_cpcb');
 assert.equal(byram.watershed_id,'05-ARK-VV-12');assert.equal(byram.spatial_match,'exact_within');assert.equal(byram.observation.value,11);assert.equal(byram.forecast.pred_bod_mgl,null);
 assert(d.assets.filter(a=>a.spatial_match==='nearest_edge_snap').every(a=>!a.polygon_contains));
 assert(d.plants.every(p=>p.watershed_id==='05-ARK-VV-03'));
-assert.equal(Object.keys(d.scenarios).length,144);assert.equal(ui.LAYERS.length,7);
+assert.equal(Object.keys(d.scenarios).length,144);assert.equal(ui.LAYERS.length,4);
+assert.deepEqual(Array.from(ui.LAYERS,x=>x.id),['groundwater','lakes','agriculture','seasonal']);
+assert.deepEqual(Array.from(ui.choices.agriculture,x=>x[0]),['demand','allocation','share','remaining','scope']);
+assert.equal(JSON.stringify(ui.choices.groundwater),JSON.stringify([['model','V4 groundwater stress classifier'],['result','AHP screening'],['priority','Intervention priority ranking'],['evidence','Evidence coverage']]));
+assert.equal(JSON.stringify(ui.choices.lakes),JSON.stringify([['spatial','November 2026 spatial BOD estimate'],['result','Measured BOD evidence'],['coverage','Monitoring coverage']]));
 assert.equal(Object.keys(d.current_stress.zones).length,18);assert.equal(d.current_stress.counts.screened_watersheds,2);
 assert.equal(d.current_stress.counts.uncertain_watersheds,1);
 assert(d.current_stress.stations.every(s=>d.zones.some(z=>z.watershed_id===s.watershed_id)));
@@ -29,6 +33,10 @@ for(const [key,s] of Object.entries(d.scenarios)){
   near(s.allocated_mld,s.flows.reduce((a,x)=>a+x.allocation_mld,0));
   for(const row of s.rows){const a=r.demands.find(a=>a.watershed_id===row.watershed_id);near(row.demand_mld,a.demand_m3_day/1000);assert(row.allocated_mld<=row.demand_mld+1e-8);near(row.allocated_mld+row.remaining_mld,row.demand_mld);assert(Math.abs(row.rain_mm-d.rainfall[row.watershed_id].months[s.historical_month])<1e-3);}
   const verified=ui.scenario(d,{...base,profile,month,weather,mode:'verified'});assert.equal(verified.allocated_mld,0);assert(verified.flows.every(f=>f.allocation_mld===0));
+  const balance=ui.rowsFor(d,{...base,layer:'agriculture',view:'demand',profile,month,weather},s);
+  assert.equal(balance.length,4);
+  near(balance.reduce((t,x)=>t+x.modeled_demand_mld,0),s.demand_mld);near(balance.reduce((t,x)=>t+x.allocated_treated_water_mld,0),s.allocated_mld);
+  for(const x of balance){near(x.modeled_demand_mld-x.allocated_treated_water_mld,x.remaining_demand_mld);if(x.modeled_demand_mld>0)near(x.potential_freshwater_savings_pct,100*x.allocated_treated_water_mld/x.modeled_demand_mld);else assert.equal(x.potential_freshwater_savings_pct,null);}
 }
 for(const l of ui.LAYERS)for(const mode of ['verified','conditional'])for(const zone of d.zones){
   for(const [view] of ui.choices[l.id]){
@@ -44,13 +52,18 @@ for(const l of ui.LAYERS)for(const mode of ['verified','conditional'])for(const 
   if(l.id==='seasonal'&&view==='rainfall')assert(!v.map.includes('fill="url(#mapOutside)"')&&!v.map.includes('fill="url(#mapMissing)"'));
   }
 }
-const reuse=ui.render(d,{...base,layer:'reuse'});assert(reuse.map.includes('class="user-link"'));assert(reuse.note.includes('conditional'));
-const lake=ui.render(d,{...base,layer:'lakes',point:'kengeritank'});assert(lake.details.includes('Kengeri'));assert(lake.details.includes('Historical model BOD'));
-const byramMap=ui.render(d,{...base,layer:'lakes',zone:'05-ARK-VV-12',point:'byramangalatank_cpcb'});assert(byramMap.details.includes('11 mg/L'));assert(byramMap.details.includes('2021-12-01'));assert(byramMap.details.includes('Unavailable'));
-const missingLake=ui.render(d,{...base,layer:'lakes',zone:'05-ARK-VV-10'});assert.match(missingLake.details,/Dotted grey indicates missing site coverage/);assert.match(missingLake.details,/No mapped monitoring site/);
+const reuse=ui.render(d,{...base,layer:'agriculture',view:'allocation'});assert(reuse.map.includes('class="user-link"'));assert(reuse.note.includes('conditional'));assert.equal(reuse.routes.length,8);
+assert.equal((reuse.metrics.match(/class="user-metric"/g)||[]).length,4);assert.match(reuse.metrics,/Potential freshwater savings/);assert.match(reuse.results,/Download routes CSV/);
+assert.match(reuse.map,/data-point="plant:BWSSB-VV-DOD-20"/);assert.match(reuse.map,/data-point="plant:BWSSB-VV-DOD-40"/);
+const scope=ui.render(d,{...base,layer:'agriculture',view:'scope'});assert.equal(scope.rows.length,18);assert.equal(scope.rows.filter(r=>r.model_scope==='Included').length,4);assert(scope.rows.filter(r=>r.model_scope!=='Included').every(r=>r.modeled_demand_mld===null));assert(!scope.map.includes('class="user-link"'));
+const agViews=['demand','allocation','share','remaining'].map(view=>ui.render(d,{...base,layer:'agriculture',view}));
+assert(agViews.every(v=>v.rows.length===4&&v.metrics===agViews[0].metrics));assert.equal(new Set(agViews.map(v=>v.legend)).size,3);
+const lake=ui.render(d,{...base,layer:'lakes',point:'kengeritank'});assert(lake.details.includes('Kengeri'));assert(lake.details.includes('Location-only BOD research estimate'));assert(!lake.details.includes('Historical model BOD'));
+const byramMap=ui.render(d,{...base,layer:'lakes',view:'result',zone:'05-ARK-VV-12',point:'byramangalatank_cpcb'});assert(byramMap.details.includes('11 mg/L'));assert(byramMap.details.includes('2021-12-01'));assert(!byramMap.rows.some(r=>'archived_prediction_mgl' in r));
+const missingLake=ui.render(d,{...base,layer:'lakes',view:'result',zone:'05-ARK-VV-10'});assert.match(missingLake.details,/Dotted grey indicates missing site coverage/);assert.match(missingLake.details,/No mapped monitoring site/);
 const byramForecast=ui.render(d,{...base,layer:'lakes',view:'forecast',zone:'05-ARK-VV-12'});assert.match(byramForecast.details,/No usable archived forecast/);assert.match(byramForecast.details,/No forecast is not a predicted zero/);
-const outOfScope=ui.render(d,{...base,layer:'scarcity',zone:'05-ARK-VV-10'});assert.match(outOfScope.details,/Outside agricultural model scope/);assert.match(outOfScope.details,/not zero water demand/);
-const verifiedReuse=ui.render(d,{...base,layer:'reuse',mode:'verified'});assert.match(verifiedReuse.details,/0 MLD confirmed/);assert.match(verifiedReuse.details,/not evidence that no treated water exists/);
+const outOfScope=ui.render(d,{...base,layer:'agriculture',view:'remaining',zone:'05-ARK-VV-10'});assert.match(outOfScope.details,/Outside agricultural model scope/);assert.match(outOfScope.details,/not zero water demand/);
+const verifiedReuse=ui.render(d,{...base,layer:'agriculture',view:'allocation',mode:'verified'});assert.match(verifiedReuse.details,/0 MLD confirmed/);assert.match(verifiedReuse.details,/not evidence that no treated water exists/);assert(verifiedReuse.routes.every(f=>f.allocation_mld===0));assert(verifiedReuse.rows.every(r=>r.allocated_treated_water_mld===0&&r.remaining_demand_mld===r.modeled_demand_mld));
 const rainZone=ui.render(d,{...base,layer:'seasonal',view:'rainfall',zone:'05-ARK-VV-10'});assert.match(rainZone.details,/rainfall value remains available/);
 const cov=ui.render(d,{...base,layer:'lakes',view:'coverage'});assert.equal(cov.rows.length,18);assert(cov.map.includes('url(#mapNoSite)'));
 const spatialLakes=ui.render(d,{...base,layer:'lakes',view:'spatial',zone:'05-ARK-VV-05',point:'anjanapuralakeanjanapura'});
@@ -58,6 +71,15 @@ assert.equal(d.lake_upgrade.data.total_rows,5557);assert.equal(d.assets.filter(x
 assert.match(spatialLakes.details,/Unseen location estimate/);assert.match(spatialLakes.guide,/not a measured sample/);assert.match(spatialLakes.guide,/More measured data, tested model choices/);
 assert(spatialLakes.rows.every(x=>x.current_observation==='Unverified'));assert.equal(d.assets.find(a=>a.asset_id==='byramangalatank_cpcb').spatial_estimate,undefined);
 const groundwater=ui.render(d,{...base,layer:'groundwater',view:'result',point:'124800077192001'});assert.match(groundwater.details,/Archived stress reference/);
+const ahpDetails=ui.render(d,{...base,layer:'groundwater',view:'result'}).details;
+const [ahpPrimary,ahpMore]=ahpDetails.split('<details class="user-supporting-details">');
+assert.match(ahpPrimary,/AHP risk \/ recharge/);assert(!ahpPrimary.includes('Archived groundwater evidence'));
+assert.match(ahpMore,/More options & supporting evidence/);assert.match(ahpMore,/Archived groundwater evidence/);assert.match(ahpMore,/Official current stress/);assert.match(ahpMore,/Rainfall percentile/);
+for(const layer of ui.LAYERS){const view=ui.render(d,{...base,layer:layer.id});assert.match(view.details,/<details class="user-supporting-details"><summary>More options & supporting evidence<\/summary>/);}
+assert.match(read('user.html'),/<details class="user-disclosure" id="userGuideDisclosure"><summary>How to interpret this map<\/summary><section id="userExplanation"/);
+assert.match(read('user.html'),/<details class="user-disclosure" id="userResultsDisclosure"><summary>Detailed map results<\/summary><section class="user-results" id="userResults"/);
+assert.match(read('user.html'),/<p class="user-kicker">CORRIDOR EXPLORER<\/p>/);
+assert.doesNotMatch(read('user.html'),/class="user-snapshot"|class="user-alert"|RESEARCH SNAPSHOT/);
 const corridor=ui.render(d,{...base,layer:'groundwater',view:'estimated',zone:'05-ARK-AGR-02'});
 assert.equal(corridor.rows.length,18);assert.equal(d.corridor_stress_screen.counts.direct_based,2);assert.equal(d.corridor_stress_screen.counts.rainfall_based,16);
 assert.equal(d.corridor_stress_screen.counts.elevated,4);assert.equal(d.corridor_stress_screen.counts.watch,14);
@@ -84,7 +106,9 @@ assert.match(recent.details,/2026-11-27/);assert.match(recent.details,/Earlier s
 const uncertain=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:'05-ARK-VV-05'});assert.match(uncertain.details,/Uncertain — threshold-sensitive/);
 const unknown=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:'05-ARK-VV-10'});assert.match(unknown.details,/No qualified recent signal/);assert.match(unknown.details,/signs are inconsistent/);
 const seasonal=ui.render(d,{...base,layer:'seasonal'});assert.equal(seasonal.rows.length,12);assert(seasonal.results.includes('user-chart'));
-const priority=ui.render(d,{...base,layer:'priority'});assert.equal(priority.rows.length,18);assert(priority.rows.every((r,i)=>i===0||r.ahp_score<=priority.rows[i-1].ahp_score));
+const priority=ui.render(d,{...base,layer:'groundwater',view:'priority'});assert.equal(priority.rows.length,18);assert(priority.rows.every((r,i)=>i===0||r.ahp_score<=priority.rows[i-1].ahp_score));
+assert.equal(priority.rows[0].rank,1);assert.match(priority.map,/#1 VV-02/);assert.match(priority.metrics,/Top screening priority/);assert.match(priority.details,/AHP screening rank/);assert.match(priority.details,/Highest linked archived STP overflow rate/);assert.match(priority.details,/November spatial BOD estimate/);assert.match(priority.note,/not a composite risk score/);assert(priority.rows.every(r=>r.official_stress==='Unverified'));
+const evidence=ui.render(d,{...base,layer:'groundwater',view:'evidence'});assert.equal(evidence.rows.length,18);assert.match(evidence.metrics,/Both evidence types/);assert.match(evidence.results,/Linked evidence coverage/);assert(evidence.rows.every(r=>r.evidence_coverage&&'direct_wells' in r&&'approximate_bod_sites' in r));assert.equal(evidence.rows.filter(r=>r.evidence_coverage==='Neither directly linked').length,(evidence.map.match(/fill="url\(#mapMissing\)"/g)||[]).length);
 assert.match(read('index.html'),/href="user\.html">User portal/);assert.match(read('login.html'),/href="user\.html"/);
 for(const f of ['dashboard.html','farmer.html'])assert.match(read(f),/href="user\.html"/);
 
@@ -97,12 +121,25 @@ for(const id of ['userMain','userZone','userPoint','userView','userMonth','userW
 const doc={getElementById:id=>nodes.get(id),querySelectorAll:()=>[],createElement:()=>make('a')};
 const win={},context=vm.createContext({window:win,document:doc,location:{hash:'#reuse'},history:{replaceState(){}},console,Intl,Date});
 vm.runInContext(read('user_snapshot.js'),context);vm.runInContext(read('user.js'),context);
-assert.equal(nodes.get('userMain')['aria-busy'],'false');assert.match(nodes.get('userLayerTitle').textContent,/Treated-water/);
+assert.equal(nodes.get('userMain')['aria-busy'],'false');assert.match(nodes.get('userLayerTitle').textContent,/Agricultural Water Demand & Circular Reuse/);assert.match(nodes.get('userView').innerHTML,/value="allocation" selected/);
 const before=nodes.get('userMap').innerHTML;nodes.get('userZoomIn').onclick();assert.notEqual(nodes.get('userMap').innerHTML,before);
 nodes.get('userMode').onchange({target:{value:'verified'}});assert(!nodes.get('userMap').innerHTML.includes('class="user-link"'));
 nodes.get('userZone').onchange({target:{value:'05-ARK-AGR-01'}});assert.match(nodes.get('userDetails').innerHTML,/05-ARK-AGR-01/);
 assert.match(nodes.get('userExplanation').innerHTML,/What does this map tell me/);
-nodes.get('userProfile').onchange({target:{value:'pmksy_taluk'}});nodes.get('userMonth').onchange({target:{value:'7'}});assert.match(nodes.get('userMetrics').innerHTML,/Estimated demand/);
-nodes.get('userView').onchange({target:{value:'coverage'}});assert.match(nodes.get('userResults').innerHTML,/Watershed evidence and model scope/);
+nodes.get('userProfile').onchange({target:{value:'pmksy_taluk'}});nodes.get('userMonth').onchange({target:{value:'7'}});assert.match(nodes.get('userMetrics').innerHTML,/Total agricultural demand/);
+nodes.get('userView').onchange({target:{value:'scope'}});assert.match(nodes.get('userResults').innerHTML,/Outside agricultural model/);
 nodes.get('userPoint').onchange({target:{value:'plant:BWSSB-VV-DOD-20'}});assert.match(nodes.get('userDetails').innerHTML,/Doddabele STP/);
+vm.runInContext("location.hash='#groundwater'; window.USER_UI.mount(window.USER_DATA)",context);
+assert.equal((nodes.get('userView').innerHTML.match(/<option /g)||[]).length,4);
+assert.match(nodes.get('userView').innerHTML,/V4 groundwater stress classifier/);assert.match(nodes.get('userView').innerHTML,/AHP screening/);
+nodes.get('userView').onchange({target:{value:'result'}});assert.match(nodes.get('userMapNote').textContent,/AHP proxy classes/);
+nodes.get('userView').onchange({target:{value:'estimated'}});assert.match(nodes.get('userMetrics').innerHTML,/Predicted coverage/);
+nodes.get('userView').onchange({target:{value:'priority'}});assert.match(nodes.get('userMetrics').innerHTML,/Top screening priority/);
+nodes.get('userView').onchange({target:{value:'evidence'}});assert.match(nodes.get('userResults').innerHTML,/Linked evidence coverage/);
+vm.runInContext("location.hash='#priority'; window.USER_UI.mount(window.USER_DATA)",context);
+assert.match(nodes.get('userLayerTitle').textContent,/Groundwater Vulnerability & Intervention Priorities/);assert.match(nodes.get('userView').innerHTML,/value="priority" selected/);assert.equal((nodes.get('userLayers').innerHTML.match(/data-layer=/g)||[]).length,4);
+vm.runInContext("location.hash='#lakes'; window.USER_UI.mount(window.USER_DATA)",context);
+assert.equal((nodes.get('userView').innerHTML.match(/<option /g)||[]).length,3);
+assert.match(nodes.get('userView').innerHTML,/value="spatial" selected/);assert(!nodes.get('userView').innerHTML.includes('value="forecast"'));
+nodes.get('userView').onchange({target:{value:'forecast'}});assert.match(nodes.get('userMetrics').innerHTML,/Mapped location estimates/);
 console.log('PASS: 144 public scenario summaries, full map-variant/zone/evidence renders, direct/approximate linkage, all-watershed rainfall, interactive controls and verified-only mode checked.');

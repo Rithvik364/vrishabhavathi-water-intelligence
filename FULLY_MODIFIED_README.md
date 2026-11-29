@@ -32,7 +32,7 @@ Consolidated research project, as of 27 November 2026. This archive combines the
 
 ## Documentation and execution
 
-Open the **User portal** from the landing page for the seven integrated public-facing maps. No login is required for this read-only summary. Farmer and developer account permissions remain unchanged. The public portal contains 144 V2 scenarios, dated evidence and CSV exports; its intervention ranking uses supplied AHP scores with separate model evidence. No conditional link is a confirmed pipeline or water-delivery recommendation.
+Open the **User portal** from the landing page for the four integrated public-facing maps, including groundwater vulnerability/intervention priorities and agricultural demand/circular reuse. No login is required for this read-only summary. Farmer and developer account permissions remain unchanged. The public portal contains 144 V2 scenarios, dated evidence and CSV exports; its intervention ranking uses supplied AHP scores with separate model evidence. No conditional link is a confirmed pipeline or water-delivery recommendation.
 
 The water reuse component now includes 2016 Ramanagara PMKSY irrigation-plan evidence and a WorldCover/KGIS cropland overlap for all four agricultural watersheds, with annual/seasonal field and taluk-weighted scenario profiles. Default V2 assumptions are unchanged; the new scenarios narrow the evidence gap about historical land use without establishing current irrigation, treatment suitability or delivery. 471 independent V2 optimization cases and 72 V1 cases are included.
 

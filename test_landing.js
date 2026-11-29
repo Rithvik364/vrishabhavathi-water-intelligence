@@ -1,4 +1,4 @@
-/* Verify the offline landing page, links, and its measured data preview. */
+/* Verify the simplified landing page, portal links and packaged coverage counts. */
 const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
@@ -19,6 +19,11 @@ for (const value of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
   }
 }
 assert.match(dashboard,/href="index\.html"[^>]*aria-label="Project home"/);
+assert.doesNotMatch(html,/id="landingPreview"|class="preview-caption"|class="tag"/);
+assert.match(html,/href="user\.html">User portal/);
+assert.match(html,/href="login\.html\?role=developer"/);
+assert.match(html,/href="login\.html\?role=farmer"/);
+assert.match(read('landing.css'),/\.hero-inner\{min-height:calc\(100vh - 72px\);min-height:calc\(100svh - 72px\);display:grid;place-items:center/);
 const window = {};
 const context = vm.createContext({window,document:{getElementById:id=>nodes[id]},console,Intl});
 vm.runInContext(read('landing_preview.js'),context);
@@ -32,9 +37,6 @@ assert.equal(nodes['well-count'].textContent,String(d.wells.length));
 assert.equal(nodes['sensor-count'].textContent,String(Object.keys(d.telemetry).length));
 assert.equal(nodes['lake-count'].textContent,String(d.lakes.length));
 assert.equal(nodes['rain-count'].textContent,String(Object.keys(d.rain).length));
-assert.match(nodes['spark-groundwater'].innerHTML,/<svg/);
-assert.match(nodes['spark-lake'].innerHTML,/<svg/);
-assert.match(nodes['capacity-chart'].innerHTML,/20 MLD/);
-assert.match(nodes['capacity-chart'].innerHTML,/40 MLD/);
+assert(!nodes['spark-groundwater']&&!nodes['spark-lake']&&!nodes['capacity-chart']);
 for (const node of Object.values(nodes)) assert(!/NaN|Infinity/.test(node.innerHTML));
-console.log('PASS: all landing links, return-to-home link, data-derived preview, sparkline rendering and monitoring counts.');
+console.log('PASS: all landing and portal links, centered preview-free hero, return-to-home link and measured monitoring counts.');
