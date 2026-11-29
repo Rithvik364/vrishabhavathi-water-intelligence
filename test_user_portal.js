@@ -60,6 +60,13 @@ assert.equal(d.corridor_stress_screen.counts.elevated,4);assert.equal(d.corridor
 assert.equal((corridor.map.match(/fill="url\(#proxy(?:High|Low|Watch)\)"/g)||[]).length,16);
 assert(!corridor.map.includes('fill="url(#mapMissing)"'));assert.match(corridor.details,/Rainfall-based estimate/);assert.match(corridor.details,/Official current stress/);
 assert(corridor.rows.every(r=>r.official_status==='Unverified'));
+const modeled=ui.render(d,{...base,layer:'groundwater',view:'model',zone:'05-ARK-VV-01'});
+assert.equal(modeled.rows.length,18);assert.equal(d.model_stress.counts.watersheds,18);
+assert.equal((modeled.map.match(/fill="url\(#proxy(?:High|Low|Watch)\)"/g)||[]).length,d.model_stress.counts.spatial_based);
+assert(!modeled.map.includes('fill="url(#mapMissing)"'));assert.match(modeled.details,/Local 30-day groundwater model/);assert.match(modeled.details,/Official current stress/);
+assert(modeled.rows.every(r=>r.official_status==='Unverified'));
+const spatial=modeled.rows.find(x=>x.model_basis.includes('Spatial ML'));assert.equal(spatial.local_predicted_depth_m,null);
+const localModel=d.model_stress.local_forecasts[0];const localView=ui.render(d,{...base,layer:'groundwater',view:'model',zone:localModel.watershed_id,point:'model:'+localModel.sensor});assert.match(localView.details,/Forecast origin \/ target/);
 const screened=d.current_stress.stations.find(a=>a.station_name==='Tavarekere_1');
 const recent=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:screened.watershed_id,point:'screen:'+screened.sensor_key});
 assert.match(recent.details,/Elevated relative depth/);assert.match(recent.details,/Official current stress/);assert.match(recent.details,/Unknown \/ not verified/);

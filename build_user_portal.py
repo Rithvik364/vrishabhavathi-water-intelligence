@@ -131,6 +131,10 @@ def main():
     assert set(corridor_screen['zones'])==set(stress['zones'])
     assert all(v['official_stress']=='unknown' for v in corridor_screen['zones'].values())
     data['corridor_stress_screen']=corridor_screen
+    model_stress=json.loads((ROOT/'groundwater_v3/current_stress/model_stress_summary.json').read_text(encoding='utf8'))
+    assert set(model_stress['zones'])==set(stress['zones'])
+    assert all(v['official_stress']=='unknown' for v in model_stress['zones'].values())
+    data['model_stress']=model_stress
     # Reuse the unchanged solver, not a second approximation of the allocation.
     for profile in ('manual','pmksy_field_annual','pmksy_field_seasonal','pmksy_taluk'):
         for month in range(1,13):
