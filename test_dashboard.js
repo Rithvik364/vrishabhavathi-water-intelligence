@@ -40,4 +40,10 @@ view('models',{modelTab:'groundwater'});assert.match(nodes.get('content').innerH
 view('models',{modelTab:'lake'});assert.match(nodes.get('content').innerHTML,/Expanded spatial model/);assert(!nodes.get('content').innerHTML.includes('New candidate'));
 view('data');
 assert.equal(d.lakes.filter(l=>l.corridor).length,11);assert.equal(d.telemetryForecasts.filter(r=>r.horizon_days===30&&r.q50!==null).length,3);assert.equal(d.telemetryForecasts.filter(r=>r.sensor==='Bang Uni Ars Ls_1'&&r.q50===null).length,2);assert.equal(d.lakes.filter(l=>l.forecast?.pred_bod_mgl===null).length,1);
+// The actual Farmer portal retains crop irrigation planning but does not mount
+// the redundant watershed-scale demand estimator.
+const farmerCalls=[],farmerPageRoot={setAttribute(k,v){this[k]=v;}},farmerData={},reuseData={};
+vm.runInNewContext(script('farmer.js'),{document:{getElementById:()=>farmerPageRoot},window:{FARMER_DATA:farmerData,FARMER_REUSE_DATA:reuseData,GIS_UI:{farmer:(data,root)=>farmerCalls.push(['gis',data,root])},REUSE_SOLVER:{},REUSE_UI:{farmer:()=>farmerCalls.push(['obsolete-area-demand'])},IRRIGATION_RECOMMENDER:{},IRRIGATION_UI:{mount:(data,reuse)=>farmerCalls.push(['irrigation',data,reuse])}}});
+assert.deepEqual(farmerCalls,[['gis',farmerData,farmerPageRoot],['irrigation',farmerData,reuseData]]);assert.equal(farmerPageRoot['aria-busy'],'false');
+assert.doesNotMatch(script('farmer.html'),/src="reuse_ui\.js"|src="reuse_solver\.js"/);
 console.log(`PASS: all navigation views, 8 wells, 10 sensors × 2 horizons, 102 measured lakes, selected model views, parameters and scenarios. STP ${n} archived predictions reproduced; max difference ${maxErr.toFixed(4)} MLD.`);

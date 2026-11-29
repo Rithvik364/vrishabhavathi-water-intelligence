@@ -194,9 +194,7 @@ window.IRRIGATION_UI=(()=>{
       <div id="irrOutput" class="section"></div>
     `;
 
-    const reuseCard=document.getElementById('farmerReuseCard');
-    if(reuseCard&&reuseCard.parentNode===root)root.insertBefore(section,reuseCard);
-    else root.appendChild(section);
+    root.appendChild(section);
 
     const $=id=>document.getElementById(id);
     const forecastCache=new Map();
