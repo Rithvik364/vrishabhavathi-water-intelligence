@@ -121,6 +121,12 @@ def main():
         'groundwater_zones_with_direct_observation':sum(z['coverage']['well_direct']+z['coverage']['telemetry_direct']>0 for z in data['zones']),
         'rainfall_zones':len(data['rainfall']),'agricultural_zones':len(land),'lake_station_inventory_checked':len(water['lakes']),
         'lake_added_by_geometry':[a['asset_id'] for a in data['assets'] if a['asset_type']=='lake' and a['handoff_watershed_id'] is None and a['spatial_match']=='exact_within']}
+    # Independent, dated observed-depth screening; never overwrite official stress.
+    stress_path=ROOT/'groundwater_v3/current_stress/current_stress_summary.json'
+    stress=json.loads(stress_path.read_text(encoding='utf8'))
+    assert set(stress['zones'])=={z['watershed_id'] for z in data['zones']}
+    assert all(z['official_stress']=='unknown' for z in stress['zones'].values())
+    data['current_stress']={k:stress[k] for k in ('as_of','baseline_cutoff','method','stations','zones','counts','limitations')}
     # Reuse the unchanged solver, not a second approximation of the allocation.
     for profile in ('manual','pmksy_field_annual','pmksy_field_seasonal','pmksy_taluk'):
         for month in range(1,13):

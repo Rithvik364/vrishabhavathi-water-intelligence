@@ -15,6 +15,10 @@ assert.equal(byram.watershed_id,'05-ARK-VV-12');assert.equal(byram.spatial_match
 assert(d.assets.filter(a=>a.spatial_match==='nearest_edge_snap').every(a=>!a.polygon_contains));
 assert(d.plants.every(p=>p.watershed_id==='05-ARK-VV-03'));
 assert.equal(Object.keys(d.scenarios).length,144);assert.equal(ui.LAYERS.length,7);
+assert.equal(Object.keys(d.current_stress.zones).length,18);assert.equal(d.current_stress.counts.screened_watersheds,2);
+assert.equal(d.current_stress.counts.uncertain_watersheds,1);
+assert(d.current_stress.stations.every(s=>d.zones.some(z=>z.watershed_id===s.watershed_id)));
+assert(Object.values(d.current_stress.zones).every(z=>z.official_stress==='unknown'));
 const near=(a,b)=>assert(Math.abs(a-b)<1e-7,`${a} != ${b}`);
 const base={layer:'groundwater',zone:'05-ARK-AGR-03',point:null,month:3,weather:'typical',profile:'manual',mode:'conditional',zoom:1};
 for(const [key,s] of Object.entries(d.scenarios)){
@@ -50,6 +54,12 @@ const verifiedReuse=ui.render(d,{...base,layer:'reuse',mode:'verified'});assert.
 const rainZone=ui.render(d,{...base,layer:'seasonal',view:'rainfall',zone:'05-ARK-VV-10'});assert.match(rainZone.details,/rainfall value remains available/);
 const cov=ui.render(d,{...base,layer:'lakes',view:'coverage'});assert.equal(cov.rows.length,18);assert(cov.map.includes('url(#mapNoSite)'));
 const groundwater=ui.render(d,{...base,layer:'groundwater',point:'124800077192001'});assert.match(groundwater.details,/Archived stress reference/);
+const screened=d.current_stress.stations.find(a=>a.station_name==='Tavarekere_1');
+const recent=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:screened.watershed_id,point:'screen:'+screened.sensor_key});
+assert.match(recent.details,/Elevated relative depth/);assert.match(recent.details,/Official current stress/);assert.match(recent.details,/Unknown \/ not verified/);
+assert.match(recent.details,/2026-11-27/);assert.match(recent.details,/Earlier same-month P75 \/ P90/);assert.equal(recent.rows.length,21);
+const uncertain=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:'05-ARK-VV-05'});assert.match(uncertain.details,/Uncertain — threshold-sensitive/);
+const unknown=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:'05-ARK-VV-10'});assert.match(unknown.details,/No qualified recent signal/);assert.match(unknown.details,/signs are inconsistent/);
 const seasonal=ui.render(d,{...base,layer:'seasonal'});assert.equal(seasonal.rows.length,12);assert(seasonal.results.includes('user-chart'));
 const priority=ui.render(d,{...base,layer:'priority'});assert.equal(priority.rows.length,18);assert(priority.rows.every((r,i)=>i===0||r.ahp_score<=priority.rows[i-1].ahp_score));
 assert.match(read('index.html'),/href="user\.html">User portal/);assert.match(read('login.html'),/href="user\.html"/);
