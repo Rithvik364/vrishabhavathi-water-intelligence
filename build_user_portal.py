@@ -127,6 +127,10 @@ def main():
     assert set(stress['zones'])=={z['watershed_id'] for z in data['zones']}
     assert all(z['official_stress']=='unknown' for z in stress['zones'].values())
     data['current_stress']={k:stress[k] for k in ('as_of','baseline_cutoff','method','stations','zones','counts','limitations')}
+    corridor_screen=json.loads((ROOT/'groundwater_v3/current_stress/corridor_stress_screen.json').read_text(encoding='utf8'))
+    assert set(corridor_screen['zones'])==set(stress['zones'])
+    assert all(v['official_stress']=='unknown' for v in corridor_screen['zones'].values())
+    data['corridor_stress_screen']=corridor_screen
     # Reuse the unchanged solver, not a second approximation of the allocation.
     for profile in ('manual','pmksy_field_annual','pmksy_field_seasonal','pmksy_taluk'):
         for month in range(1,13):

@@ -53,7 +53,13 @@ const outOfScope=ui.render(d,{...base,layer:'scarcity',zone:'05-ARK-VV-10'});ass
 const verifiedReuse=ui.render(d,{...base,layer:'reuse',mode:'verified'});assert.match(verifiedReuse.details,/0 MLD confirmed/);assert.match(verifiedReuse.details,/not evidence that no treated water exists/);
 const rainZone=ui.render(d,{...base,layer:'seasonal',view:'rainfall',zone:'05-ARK-VV-10'});assert.match(rainZone.details,/rainfall value remains available/);
 const cov=ui.render(d,{...base,layer:'lakes',view:'coverage'});assert.equal(cov.rows.length,18);assert(cov.map.includes('url(#mapNoSite)'));
-const groundwater=ui.render(d,{...base,layer:'groundwater',point:'124800077192001'});assert.match(groundwater.details,/Archived stress reference/);
+const groundwater=ui.render(d,{...base,layer:'groundwater',view:'result',point:'124800077192001'});assert.match(groundwater.details,/Archived stress reference/);
+const corridor=ui.render(d,{...base,layer:'groundwater',view:'estimated',zone:'05-ARK-AGR-02'});
+assert.equal(corridor.rows.length,18);assert.equal(d.corridor_stress_screen.counts.direct_based,2);assert.equal(d.corridor_stress_screen.counts.rainfall_based,16);
+assert.equal(d.corridor_stress_screen.counts.elevated,4);assert.equal(d.corridor_stress_screen.counts.watch,14);
+assert.equal((corridor.map.match(/fill="url\(#proxy(?:High|Low|Watch)\)"/g)||[]).length,16);
+assert(!corridor.map.includes('fill="url(#mapMissing)"'));assert.match(corridor.details,/Rainfall-based estimate/);assert.match(corridor.details,/Official current stress/);
+assert(corridor.rows.every(r=>r.official_status==='Unverified'));
 const screened=d.current_stress.stations.find(a=>a.station_name==='Tavarekere_1');
 const recent=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:screened.watershed_id,point:'screen:'+screened.sensor_key});
 assert.match(recent.details,/Elevated relative depth/);assert.match(recent.details,/Official current stress/);assert.match(recent.details,/Unknown \/ not verified/);
