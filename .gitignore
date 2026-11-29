@@ -12,3 +12,4 @@ __pycache__/
 .deps/
 node_modules/
 .DS_Store
+groundwater_v3/regional_v4/rain_cache/

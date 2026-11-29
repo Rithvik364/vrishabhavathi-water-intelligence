@@ -4,7 +4,7 @@ Do not grant public access to developer raw datasets or model artifacts. This ex
 contains mapped research outputs and the precomputed, conditional allocation scenarios.
 """
 from pathlib import Path
-import json, sys, math
+import json, sys, math, csv
 from shapely.geometry import shape, Point
 from pyproj import Geod
 
@@ -48,7 +48,7 @@ def main():
         sid=r['station_id']
         if r.get('reference_v3') is not None and (sid not in stress or r['target_date']>stress[sid]['target_date']):
             stress[sid]=r
-    data={'as_of':'2026-11-28','features':gis['features'],'zones':[
+    data={'as_of':'2026-11-29','features':gis['features'],'zones':[
         pick(r,'watershed_id zone_type area_km2 recharge_class ahp_recharge_score integrated_risk_score risk_class')
         for r in gis['scores']], 'assets':[], 'telemetry':[], 'agriculture':[
         pick(a,'watershed_id cropland_ha cropland_pct cropland_reference_lat cropland_reference_lon')
@@ -134,7 +134,19 @@ def main():
     model_stress=json.loads((ROOT/'groundwater_v3/current_stress/model_stress_summary.json').read_text(encoding='utf8'))
     assert set(model_stress['zones'])==set(stress['zones'])
     assert all(v['official_stress']=='unknown' for v in model_stress['zones'].values())
-    data['model_stress']=model_stress
+    regional_root=ROOT/'groundwater_v3/regional_v4'
+    regional=json.loads((regional_root/'regional_summary.json').read_text(encoding='utf8'))
+    assert set(regional['zones'])==set(stress['zones']) and all(v['official_stress']=='unknown' for v in regional['zones'].values())
+    locations={}
+    with (regional_root/'training_labels.csv').open(encoding='utf8',newline='') as f:
+        for row in csv.DictReader(f):
+            key=(round(float(row['lat']),5),round(float(row['lon']),5),row['watershed_id']!='outside_training_region')
+            locations[key]=locations.get(key,0)+1
+    regional['training_locations']=[dict(lat=a,lon=b,in_corridor=c,label_rows=n) for (a,b,c),n in locations.items()]
+    regional_view={**model_stress,'model_family':'Regional-trained groundwater stress model','spatial_model':regional['model'],'spatial_train_rows':regional['all_label_rows'],'spatial_train_stations':regional['station_series'],'spatial_holdout':regional['matched_test'],'spatial_baseline':regional['majority_baseline'],'zones':regional['zones'],'counts':regional['counts'],'regional_version':True}
+    data['model_stress']=regional_view if regional['promoted'] else model_stress
+    data['model_stress_alternate']=model_stress if regional['promoted'] else regional_view
+    data['regional_model']=regional
     # Reuse the unchanged solver, not a second approximation of the allocation.
     for profile in ('manual','pmksy_field_annual','pmksy_field_seasonal','pmksy_taluk'):
         for month in range(1,13):

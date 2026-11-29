@@ -92,7 +92,7 @@ def training_rows(raw,grid,ratios,poly,scores,daily):
             p75,p90=ref.depth.quantile([.75,.9]);
             if p90-p75<.02:continue
             x=spatial_features(row.lat,row.lon,row.month,row.watershed_id,grid,ratios,scores)
-            if x is not None:rows.append(dict(x,sensor=row.sensor,watershed_id=row.watershed_id,date=row.month,label=classify(row.depth,p75,p90),reference_n=len(ref)))
+            if x is not None:rows.append(dict(x,sensor=row.sensor,watershed_id=row.watershed_id,date=row.month,label=classify(row.depth,p75,p90),reference_n=len(ref),relative_depth_index=float(np.clip(.75+.15*(row.depth-p75)/(p90-p75),0,1.25))))
     return pd.DataFrame(rows)
 
 def model(name):

@@ -65,7 +65,13 @@ assert.equal(modeled.rows.length,18);assert.equal(d.model_stress.counts.watershe
 assert.equal((modeled.map.match(/fill="url\(#proxy(?:High|Low|Watch)\)"/g)||[]).length,d.model_stress.counts.spatial_based);
 assert(!modeled.map.includes('fill="url(#mapMissing)"'));assert.match(modeled.details,/Local 30-day groundwater model/);assert.match(modeled.details,/Official current stress/);
 assert(modeled.rows.every(r=>r.official_status==='Unverified'));
-const spatial=modeled.rows.find(x=>x.model_basis.includes('Spatial ML'));assert.equal(spatial.local_predicted_depth_m,null);
+const spatial=modeled.rows.find(x=>x.model_basis.toLowerCase().includes('spatial ml'));assert.equal(spatial.local_predicted_depth_m,null);
+assert.equal(d.regional_model.matched_test_rows,285);assert(d.regional_model.all_label_rows>d.model_stress_alternate.spatial_train_rows);
+assert.equal(Object.keys(d.regional_model.zones).length,18);assert.equal(d.regional_model.promoted,true);
+assert(d.regional_model.matched_test.macro_f1>d.regional_model.previous_matched_test.macro_f1);
+assert.match(modeled.guide,/Learning from a wider region/);assert.match(modeled.guide,/Same-row holdout comparison/);assert.match(modeled.guide,/Regional training location/);
+assert.match(modeled.guide,/Majority baseline/);
+const alt=ui.render(d,{...base,layer:'groundwater',view:'alternate',zone:'05-ARK-VV-07'});assert.equal(alt.rows.length,18);assert.match(alt.details,/Spatial ML classifier/);
 const localModel=d.model_stress.local_forecasts[0];const localView=ui.render(d,{...base,layer:'groundwater',view:'model',zone:localModel.watershed_id,point:'model:'+localModel.sensor});assert.match(localView.details,/Forecast origin \/ target/);
 const screened=d.current_stress.stations.find(a=>a.station_name==='Tavarekere_1');
 const recent=ui.render(d,{...base,layer:'groundwater',view:'recent',zone:screened.watershed_id,point:'screen:'+screened.sensor_key});
