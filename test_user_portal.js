@@ -53,6 +53,10 @@ const outOfScope=ui.render(d,{...base,layer:'scarcity',zone:'05-ARK-VV-10'});ass
 const verifiedReuse=ui.render(d,{...base,layer:'reuse',mode:'verified'});assert.match(verifiedReuse.details,/0 MLD confirmed/);assert.match(verifiedReuse.details,/not evidence that no treated water exists/);
 const rainZone=ui.render(d,{...base,layer:'seasonal',view:'rainfall',zone:'05-ARK-VV-10'});assert.match(rainZone.details,/rainfall value remains available/);
 const cov=ui.render(d,{...base,layer:'lakes',view:'coverage'});assert.equal(cov.rows.length,18);assert(cov.map.includes('url(#mapNoSite)'));
+const spatialLakes=ui.render(d,{...base,layer:'lakes',view:'spatial',zone:'05-ARK-VV-05',point:'anjanapuralakeanjanapura'});
+assert.equal(d.lake_upgrade.data.total_rows,5557);assert.equal(d.assets.filter(x=>x.spatial_estimate).length,21);
+assert.match(spatialLakes.details,/Unseen location estimate/);assert.match(spatialLakes.guide,/not a measured sample/);assert.match(spatialLakes.guide,/More measured data, tested model choices/);
+assert(spatialLakes.rows.every(x=>x.current_observation==='Unverified'));assert.equal(d.assets.find(a=>a.asset_id==='byramangalatank_cpcb').spatial_estimate,undefined);
 const groundwater=ui.render(d,{...base,layer:'groundwater',view:'result',point:'124800077192001'});assert.match(groundwater.details,/Archived stress reference/);
 const corridor=ui.render(d,{...base,layer:'groundwater',view:'estimated',zone:'05-ARK-AGR-02'});
 assert.equal(corridor.rows.length,18);assert.equal(d.corridor_stress_screen.counts.direct_based,2);assert.equal(d.corridor_stress_screen.counts.rainfall_based,16);

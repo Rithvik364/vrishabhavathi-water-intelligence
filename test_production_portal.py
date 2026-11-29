@@ -34,7 +34,7 @@ class HostedPortalTests(unittest.TestCase):
             self.assertEqual(self.get(path).status_code,200,path)
         self.assertEqual(self.get('/farmer.html').status_code,303)
         self.assertEqual(self.get('/dashboard.html').status_code,303)
-        for protected in ['/dashboard_snapshot.js','/farmer_snapshot.js','/reuse_snapshot.js','/gis_handoff/data/watersheds.geojson']:
+        for protected in ['/dashboard_snapshot.js','/farmer_snapshot.js','/reuse_snapshot.js','/gis_handoff/data/watersheds.geojson','/lake_upgrade/results/measured_training_v4.csv']:
             self.assertEqual(self.get(protected).status_code,403)
         for private in ['/production_app.py','/wsgi.py','/portal_state/accounts.sqlite3','/.gitignore','/requirements-deploy.txt']:
             self.assertEqual(self.get(private).status_code,404)
@@ -53,11 +53,12 @@ class HostedPortalTests(unittest.TestCase):
         self.assertIn('https://api.open-meteo.com',self.get('/farmer.html').headers['Content-Security-Policy'])
         self.assertEqual(self.get('/dashboard_snapshot.js').status_code,403)
         self.assertEqual(self.get('/reuse_solver_v2.js').status_code,403)
+        self.assertEqual(self.get('/lake_upgrade/results/measured_training_v4.csv').status_code,403)
         self.assertIn('message=forbidden',self.get('/dashboard.html').location)
         self.assertEqual(self.post('/logout',csrf_path='/farmer.html').location,'/index.html')
         self.assertEqual(self.get('/farmer.html').status_code,303)
         self.assertEqual(self.auth('demo_developer','demo-dev-test-01','developer').location,'/dashboard.html')
-        for path in ['/dashboard.html','/dashboard_snapshot.js','/reuse_solver_v2.js','/reuse_snapshot.js','/gis_snapshot.js','/legacy_dashboard.html','/reuse_optimization/data/supplementary/pmksy_profiles.json','/gis_handoff/data/watersheds.geojson']:
+        for path in ['/dashboard.html','/dashboard_snapshot.js','/reuse_solver_v2.js','/reuse_snapshot.js','/gis_snapshot.js','/legacy_dashboard.html','/reuse_optimization/data/supplementary/pmksy_profiles.json','/gis_handoff/data/watersheds.geojson','/lake_upgrade/results/measured_training_v4.csv','/lake_upgrade/results/corridor_spatial_estimates.csv']:
             self.assertEqual(self.get(path).status_code,200,path)
         self.assertEqual(self.post('/logout',csrf_path='/dashboard.html').status_code,303)
     def test_persistence_and_secrets(self):

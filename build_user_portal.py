@@ -147,6 +147,20 @@ def main():
     data['model_stress']=regional_view if regional['promoted'] else model_stress
     data['model_stress_alternate']=model_stress if regional['promoted'] else regional_view
     data['regional_model']=regional
+    upgrade_root=ROOT/'lake_upgrade/results'
+    if (upgrade_root/'summary.json').exists():
+        upgrade=json.loads((upgrade_root/'summary.json').read_text(encoding='utf8'))
+        with (upgrade_root/'corridor_spatial_estimates.csv').open(encoding='utf8',newline='') as f:
+            es={r['asset_id']:r for r in csv.DictReader(f)}
+        attached=0
+        for a in data['assets']:
+            if a['asset_type']!='lake' or a['asset_id'] not in es:continue
+            r=es[a['asset_id']];assert a['spatial_match']=='exact_within' and r['watershed_id']==a['watershed_id']
+            assert abs(float(r['lat'])-a['lat'])<1e-5 and abs(float(r['lon'])-a['lon'])<1e-5
+            a['spatial_estimate']=dict(pred_bod_mgl=float(r['pred_bod_mgl']),target_month=r['date'][:7],model=r['model'],observed_training_site=r['observed_training_site']=='True',status=r['status'])
+            attached+=1
+        assert attached==len(es)==upgrade['spatial']['mapped_estimates']
+        data['lake_upgrade']=upgrade
     # Reuse the unchanged solver, not a second approximation of the allocation.
     for profile in ('manual','pmksy_field_annual','pmksy_field_seasonal','pmksy_taluk'):
         for month in range(1,13):
