@@ -131,10 +131,10 @@ window.IRRIGATION_UI=(()=>{
       const bw=step*0.26;
       const hEtc=Math.max(1,plotH*(d.etc_mm/maxVal));
       const hRain=Math.max(0,plotH*(d.eff_rain_mm/maxVal));
-      const irrMark=d.irr_gross_mm>0?`<circle cx="${(padL+(i+0.5)*step).toFixed(1)}" cy="${y(d.raw_mm).toFixed(1)}" r="4.5" fill="#a84138" stroke="#fff" stroke-width="1.5"/>`:'';
+      const irrMark=d.irr_gross_mm>0?`<circle cx="${(padL+(i+0.5)*step).toFixed(1)}" cy="${y(d.raw_mm).toFixed(1)}" r="4.5" fill="var(--series-red)" stroke="#fff" stroke-width="1.5"/>`:'';
       return `
-        <rect x="${x0.toFixed(1)}" y="${(padT+plotH-hEtc).toFixed(1)}" width="${bw.toFixed(1)}" height="${hEtc.toFixed(1)}" rx="2" fill="#427bac" opacity="0.85"><title>${esc(d.date)}: ETc ${fmt(d.etc_mm,1)} mm</title></rect>
-        ${hRain>0?`<rect x="${(x0+bw+2).toFixed(1)}" y="${(padT+plotH-hRain).toFixed(1)}" width="${bw.toFixed(1)}" height="${hRain.toFixed(1)}" rx="2" fill="#176d66" opacity="0.85"><title>${esc(d.date)}: Eff. rain ${fmt(d.eff_rain_mm,1)} mm</title></rect>`:''}
+        <rect x="${x0.toFixed(1)}" y="${(padT+plotH-hEtc).toFixed(1)}" width="${bw.toFixed(1)}" height="${hEtc.toFixed(1)}" rx="2" fill="var(--series-blue)" opacity="0.85"><title>${esc(d.date)}: ETc ${fmt(d.etc_mm,1)} mm</title></rect>
+        ${hRain>0?`<rect x="${(x0+bw+2).toFixed(1)}" y="${(padT+plotH-hRain).toFixed(1)}" width="${bw.toFixed(1)}" height="${hRain.toFixed(1)}" rx="2" fill="var(--series-teal)" opacity="0.85"><title>${esc(d.date)}: Eff. rain ${fmt(d.eff_rain_mm,1)} mm</title></rect>`:''}
         ${irrMark}
         <text x="${(padL+(i+0.5)*step).toFixed(1)}" y="${H-8}" text-anchor="middle">${esc(d.date.slice(5))}</text>
       `;
@@ -151,15 +151,15 @@ window.IRRIGATION_UI=(()=>{
           <text x="${padL-6}" y="${padT+4}" text-anchor="end">${fmt(maxVal,0)}</text>
           <text x="${padL-6}" y="${padT+plotH}" text-anchor="end">0</text>
           ${bars}
-          <polyline fill="none" stroke="#c49651" stroke-width="1.8" stroke-dasharray="4 3" points="${rawPts}"/>
-          <polyline fill="none" stroke="#17252d" stroke-width="2" points="${depPts}"/>
+          <polyline fill="none" stroke="var(--series-amber)" stroke-width="1.8" stroke-dasharray="4 3" points="${rawPts}"/>
+          <polyline fill="none" stroke="var(--series-navy)" stroke-width="2" points="${depPts}"/>
         </svg>
         <div class="legend">
-          <span style="color:#427bac"><i></i>Crop ETc (mm)</span>
-          <span style="color:#176d66"><i></i>Effective rain (mm)</span>
-          <span style="color:#17252d"><i></i>Soil depletion (mm)</span>
-          <span style="color:#c49651"><i></i>Refill threshold (RAW)</span>
-          <span style="color:#a84138"><i></i>Watering day (red dot)</span>
+          <span style="color:var(--series-blue)"><i></i>Crop ETc (mm)</span>
+          <span style="color:var(--series-teal)"><i></i>Effective rain (mm)</span>
+          <span style="color:var(--series-navy)"><i></i>Soil depletion (mm)</span>
+          <span style="color:var(--series-amber)"><i></i>Refill threshold (RAW)</span>
+          <span style="color:var(--series-red)"><i></i>Watering day (red dot)</span>
         </div>
       </div>
     `;

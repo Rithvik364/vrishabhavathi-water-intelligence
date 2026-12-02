@@ -26,6 +26,12 @@ const dashboard=read('dashboard.html'),landing=read('index.html'),css=read('poli
 for(const page of ['index.html','login.html','dashboard.html','user.html','farmer.html'])assert.match(read(page),/href="portals\.css"/,page);
 assert.match(read('portals.css'),/:where\(\*,\*::before,\*::after\)\{border-radius:0!important\}/);
 assert.match(read('portals.css'),/\.user-legend i\.approximate\{border-radius:50%!important\}/);
+const brandCss=read('portals.css');
+for(const [name,color] of Object.entries({red:'#F61C24',cyan:'#41D2EF',black:'#03020C',indigo:'#1D2180'}))assert(brandCss.includes('--brand-'+name+':'+color));
+function relativeLuminance(hex){const values=hex.slice(1).match(/../g).map(c=>parseInt(c,16)/255).map(c=>c<=.04045?c/12.92:((c+.055)/1.055)**2.4);return values[0]*.2126+values[1]*.7152+values[2]*.0722;}
+const contrast=(a,b)=>{const x=relativeLuminance(a),y=relativeLuminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};
+assert(contrast('#1D2180','#FFFFFF')>=4.5);
+assert(contrast('#41D2EF','#03020C')>=4.5);
 assert.match(read('legacy_dashboard.html'),/:where\(\*,\*::before,\*::after\)\{border-radius:0!important\}/);
 // Secondary panel disclosures move the existing DOM nodes, preserving controls
 // and handlers, rather than redrawing their content.
