@@ -137,7 +137,7 @@ assert.equal(plan.length,18);assert.equal(plan[0].watershed,'05-ARK-VV-02');asse
 assert(Math.abs(plan.reduce((v,x)=>v+(x.conditional_allocation_mld??0),0)-14.4724455)<1e-6);
 assert(plan.every(x=>x.official_stress==='Unverified'&&x.suggested_field_review.length>0));
 const overview=ui.plannerOverview(d,base);
-assert.match(overview,/71\.31 MLD/);assert.match(overview,/14\.47 MLD/);assert.match(overview,/47\.4% regional holdout accuracy/);assert.equal((overview.match(/data-plan-zone=/g)||[]).length,18);
+assert.match(overview,/73\.16 MLD/);assert.match(overview,/14\.47 MLD/);assert.match(overview,/58\.69 MLD/);assert.match(overview,/59\.81 MLD utilization in April 2026/);assert.match(ui.plannerOverview(d,{...base,month:9,weather:'typical'}),/Rainfall meets the modeled irrigation demand/);assert.match(overview,/47\.4% regional holdout accuracy/);assert.equal((overview.match(/data-plan-zone=/g)||[]).length,18);
 vm.runInContext("location.hash=''; window.USER_UI.mount(window.USER_DATA)",context);
 assert.equal(nodes.get('plannerStage').hidden,false);assert.equal(nodes.get('userMapStage').hidden,true);
 assert.match(nodes.get('plannerContent').innerHTML,/Watershed action register/);

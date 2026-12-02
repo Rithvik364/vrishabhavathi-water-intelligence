@@ -50,11 +50,11 @@ The separate V2 browser solver checks quota feasibility using min-cost flow and 
 
 V2 also provides a 3×3 scenario sensitivity grid (wet/typical/dry historical demand analogues; 0.5×, 1× and 1.5× the selected hypothetical diversion, capped at 100%). Each cell is independently reoptimized; the table is not a forecast probability, a calibrated confidence interval, or a single allocation that is robust across all cases. Verified-only mode stays at zero confirmed allocation. The farmer interface continues to present area-level estimates, not conditional delivery recommendations.
 
-Default conditional case (March, typical 2023 analogue, 25% diversion, 23.43% district irrigation proxy, strength 100%): V1 serves 1/4 zones, V2 balanced serves 4/4 at roughly 20.3% per-zone demand coverage, and optional archived-stress 1.25× serves all four with AGR-03 at 22.58% coverage and the others at 18.07%. All preserve 14.472 MLD total hypothetical allocation. The V2 balanced geometric distance-weighted proxy rises about 41.5% relative to V1. This is an explicit equity–distance trade-off, not increased monetary cost or increased verified supply.
+Historical V2 baseline (March, typical 2023 analogue, 25% diversion, 23.43% district irrigation proxy, strength 100%): V1 serves 1/4 zones, V2 balanced serves 4/4 at roughly 20.3% per-zone demand coverage, and optional archived-stress 1.25× serves all four with AGR-03 at 22.58% coverage and the others at 18.07%. All preserve 14.472 MLD total hypothetical allocation. The V2 balanced geometric distance-weighted proxy rises about 41.5% relative to V1. This is an explicit equity–distance trade-off, not increased monetary cost or increased verified supply.
 
 ## Supplemental agricultural evidence (28 November 2026)
 
-The original NABARD/manual 23.43% all-crop proxy remains the default. The official [Ramanagara District Irrigation Plan (2016)](https://pmksy.gov.in/mis/Uploads/2016/20161224054326271-1.pdf), PDF pages 45, 47, 50, 62–63 (printed pages 37, 39, 42, 54–55), adds three **historical sensitivity** profiles, not replacements for measured irrigation:
+The original NABARD/manual 23.43% all-crop proxy was the default before the December 2026 source refresh; see the updated default below. The official [Ramanagara District Irrigation Plan (2016)](https://pmksy.gov.in/mis/Uploads/2016/20161224054326271-1.pdf), PDF pages 45, 47, 50, 62–63 (printed pages 37, 39, 42, 54–55), adds three **historical sensitivity** profiles, not replacements for measured irrigation:
 
 - Annual field crop share: 8,200 / 102,078 gross field crop hectares (8.03%). The plan separately reports horticulture and mulberry; WorldCover class 40 mainly maps herbaceous cropland and need not encompass those categories.
 - Seasonal field crop share: irrigated hectares in Kharif (7,083), Rabi (251), summer (866) divided by the historical peak Kharif field area (97,893 ha), yielding 7.24%, 0.26%, 0.88%. Illustrative month mapping is June–October, November–February, March–May. These are not measured current active areas.
@@ -63,7 +63,7 @@ The original NABARD/manual 23.43% all-crop proxy remains the default. The offici
 
 The GIS overlay covers the four supplied agricultural watershed polygons, not arbitrary administrative areas. Historical taluk demand transcriptions are included as contextual model estimates; 2020 figures are projections and are not measured withdrawals. The source has a discrepancy in the Channapatna field-demand subtotal (0.039340 BCM reported vs 0.038730 summed), preserved as reported. The source's dated water demand is not used as current watershed demand. The original irrigation report, secondary contextual PDF, transcriptions, exact clipped geometries and overlay tables are in `data/supplementary/`. OpenCity 2023 effluent records/audit downloads were not accessible (HTTP 403); no new treatment-performance values are invented. Actual current effluent EC, microbiological suitability, delivered volumes, pipeline feasibility and authorization remain unknown.
 
-Default March conditional comparison with the same 25% diversion cap and 100% fairness:
+Historical March conditional comparison before the December 2026 source refresh with the same 25% diversion cap and 100% fairness:
 
 | Demand profile | Estimated demand MLD | Conditional allocation MLD | Worst coverage |
 | --- | ---: | ---: | ---: |
@@ -75,6 +75,14 @@ Default March conditional comparison with the same 25% diversion cap and 100% fa
 The much lower seasonal result simply demonstrates the historical field-area assumption; 100% conditional coverage is **not** verified reuse sufficiency. All profiles have zero confirmed allocation. Results are exported in `pmksy_profile_comparison.csv`.
 
 ## Rebuild and validation
+
+### December 2026 district-data refresh (retained V2 optimizer)
+
+The default now uses the official [NABARD Bengaluru South PLP 2026–27](https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf#page=29), PDF p.29: net irrigated 36,540 ha / net sown 152,290 ha = 23.9937% (2023–24). Revised major-crop areas weight the same four FAO coefficients to Kc 1.03025. Horse gram is not counted separately from pulses to avoid potentially overlapping categories. `data/supplementary/nabard_2026_27_district_evidence.csv` preserves the transcription and source. The former district proxy remains available in `district_irrigated_area.csv` and `district_crop_area.csv` for comparison; neither baseline is measured watershed irrigation.
+
+Eight additional report rows from November–December 2025 and January/April 2026 are in `data/supplementary/stp_extended_reporting_evidence.csv`. The April report records 19.86 and 39.95 MLD utilization; repeated monthly table values are not independent flow observations. February paired utilization and reuse still define the conditional hydraulic scenario, so its 25% cap remains 14.472 MLD. No later paired reuse or verified delivery is assumed.
+
+The refreshed March typical scenario yields 73.16 MLD demand, 14.47 MLD conditional allocation, 58.69 MLD remaining and 19.78% conditional coverage (previous: 71.31 / 14.47 / 56.84 MLD and 20.30%). Run `node reuse_optimization/compare_nabard_2026_27.js` for a 36-case before/after comparison across all months and weather cases. This is improved input provenance and recency, not evidence of improved measured forecasting accuracy. All 72 V1 and 471 V2 reference optimization cases are regenerated against the updated data.
 
 Data files and prebuilt browser exports are included. The project runs with its existing local portal server and requires no new runtime package for viewing. For optional rebuilding, install `requirements-reuse.txt`, then run these commands from project root:
 

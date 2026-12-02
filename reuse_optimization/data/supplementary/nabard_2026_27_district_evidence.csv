@@ -1,0 +1,10 @@
+district,reference_year,metric,crop,value,unit,source_pdf_page,source_url,note
+Bengaluru South,2023-24,net_sown_area,,152290,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,Former Ramanagara district; district proxy only
+Bengaluru South,2023-24,net_irrigated_area,,36540,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,Former Ramanagara district; district proxy only
+Bengaluru South,2023-24,gross_irrigated_area,,41650,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,Not used as net area
+Bengaluru South,2023-24,gross_cropped_area,,159990,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,Not used as net sown area
+Bengaluru South,2023-24,crop_area,Finger millet,65920,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,FAO generic millet midseason Kc 1.00
+Bengaluru South,2023-24,crop_area,Rice,2890,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,FAO generic midseason Kc 1.20
+Bengaluru South,2023-24,crop_area,Maize,2980,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,FAO generic midseason Kc 1.20
+Bengaluru South,2023-24,crop_area,Pulses,8330,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,FAO generic midseason Kc 1.15
+Bengaluru South,2023-24,crop_area,Horse gram,7310,ha,29,https://www.nabard.org/auth/writereaddata/tender/pub_0701261112372034.pdf,Excluded from composite to avoid possible overlap with total pulses

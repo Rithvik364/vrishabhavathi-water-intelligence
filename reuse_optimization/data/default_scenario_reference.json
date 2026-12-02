@@ -1,24 +1,28 @@
 {
   "verified": {
     "options": {
-      "kc": 1.02841,
-      "irrigated_share": 0.234286,
+      "kc": 1.03025,
+      "irrigated_share": 0.239937,
       "efficiency": 0.75,
       "effective_rain_fraction": 0.7,
       "diversion_fraction": 0.25,
       "max_distance_km": 30,
       "month": 3,
       "weather": "typical",
-      "mode": "verified"
+      "mode": "verified",
+      "policy": "balanced",
+      "fairness_strength": 1.0,
+      "historical_stress_multiplier": 1.25,
+      "demand_profile": "manual"
     },
     "historical_weather_month": "2023-03",
     "demands": [
       {
         "watershed_id": "05-ARK-AGR-01",
         "cropland_ha": 958.863,
-        "irrigated_area_proxy_ha": 224.648176818,
-        "net_deficit_mm": 178.4466356,
-        "demand_m3_day": 17242.02638574022,
+        "irrigated_area_proxy_ha": 230.06671163100003,
+        "net_deficit_mm": 178.78181,
+        "demand_m3_day": 17691.07231231752,
         "et0_mm": 182.16,
         "rain_mm": 12.6979,
         "month": "2023-03"
@@ -26,9 +30,9 @@
       {
         "watershed_id": "05-ARK-AGR-02",
         "cropland_ha": 244.432,
-        "irrigated_area_proxy_ha": 57.266995552,
-        "net_deficit_mm": 185.6455263,
-        "demand_m3_day": 4572.628614568085,
+        "irrigated_area_proxy_ha": 58.648280784,
+        "net_deficit_mm": 185.98303750000002,
+        "demand_m3_day": 4691.4345825209475,
         "et0_mm": 183.43,
         "rain_mm": 4.2796,
         "month": "2023-03"
@@ -36,9 +40,9 @@
       {
         "watershed_id": "05-ARK-AGR-03",
         "cropland_ha": 1894.531,
-        "irrigated_area_proxy_ha": 443.86208986599996,
-        "net_deficit_mm": 184.3026133,
-        "demand_m3_day": 35184.921766496016,
+        "irrigated_area_proxy_ha": 454.568084547,
+        "net_deficit_mm": 184.6395725,
+        "demand_m3_day": 36099.465291570734,
         "et0_mm": 183.13,
         "rain_mm": 5.7573,
         "month": "2023-03"
@@ -46,9 +50,9 @@
       {
         "watershed_id": "05-ARK-AGR-04",
         "cropland_ha": 758.231,
-        "irrigated_area_proxy_ha": 177.642908066,
-        "net_deficit_mm": 187.2733337,
-        "demand_m3_day": 14308.72240932578,
+        "irrigated_area_proxy_ha": 181.927671447,
+        "net_deficit_mm": 187.6129425,
+        "demand_m3_day": 14680.423983804258,
         "et0_mm": 184.57,
         "rain_mm": 3.629,
         "month": "2023-03"
@@ -124,32 +128,36 @@
         "allocated_m3_day": 0.0
       }
     ],
-    "total_demand_m3_day": 71308.29917613011,
+    "total_demand_m3_day": 73162.39617021345,
     "total_allocated_m3_day": 0,
-    "unmet_m3_day": 71308.29917613011,
+    "unmet_m3_day": 73162.39617021345,
     "distance_proxy_m3_km_day": 0.0,
     "verified_allocation_m3_day": 0
   },
   "conditional": {
     "options": {
-      "kc": 1.02841,
-      "irrigated_share": 0.234286,
+      "kc": 1.03025,
+      "irrigated_share": 0.239937,
       "efficiency": 0.75,
       "effective_rain_fraction": 0.7,
       "diversion_fraction": 0.25,
       "max_distance_km": 30,
       "month": 3,
       "weather": "typical",
-      "mode": "conditional"
+      "mode": "conditional",
+      "policy": "balanced",
+      "fairness_strength": 1.0,
+      "historical_stress_multiplier": 1.25,
+      "demand_profile": "manual"
     },
     "historical_weather_month": "2023-03",
     "demands": [
       {
         "watershed_id": "05-ARK-AGR-01",
         "cropland_ha": 958.863,
-        "irrigated_area_proxy_ha": 224.648176818,
-        "net_deficit_mm": 178.4466356,
-        "demand_m3_day": 17242.02638574022,
+        "irrigated_area_proxy_ha": 230.06671163100003,
+        "net_deficit_mm": 178.78181,
+        "demand_m3_day": 17691.07231231752,
         "et0_mm": 182.16,
         "rain_mm": 12.6979,
         "month": "2023-03"
@@ -157,9 +165,9 @@
       {
         "watershed_id": "05-ARK-AGR-02",
         "cropland_ha": 244.432,
-        "irrigated_area_proxy_ha": 57.266995552,
-        "net_deficit_mm": 185.6455263,
-        "demand_m3_day": 4572.628614568085,
+        "irrigated_area_proxy_ha": 58.648280784,
+        "net_deficit_mm": 185.98303750000002,
+        "demand_m3_day": 4691.4345825209475,
         "et0_mm": 183.43,
         "rain_mm": 4.2796,
         "month": "2023-03"
@@ -167,9 +175,9 @@
       {
         "watershed_id": "05-ARK-AGR-03",
         "cropland_ha": 1894.531,
-        "irrigated_area_proxy_ha": 443.86208986599996,
-        "net_deficit_mm": 184.3026133,
-        "demand_m3_day": 35184.921766496016,
+        "irrigated_area_proxy_ha": 454.568084547,
+        "net_deficit_mm": 184.6395725,
+        "demand_m3_day": 36099.465291570734,
         "et0_mm": 183.13,
         "rain_mm": 5.7573,
         "month": "2023-03"
@@ -177,9 +185,9 @@
       {
         "watershed_id": "05-ARK-AGR-04",
         "cropland_ha": 758.231,
-        "irrigated_area_proxy_ha": 177.642908066,
-        "net_deficit_mm": 187.2733337,
-        "demand_m3_day": 14308.72240932578,
+        "irrigated_area_proxy_ha": 181.927671447,
+        "net_deficit_mm": 187.6129425,
+        "demand_m3_day": 14680.423983804258,
         "et0_mm": 184.57,
         "rain_mm": 3.629,
         "month": "2023-03"
@@ -255,9 +263,9 @@
         "allocated_m3_day": 0.0
       }
     ],
-    "total_demand_m3_day": 71308.29917613011,
+    "total_demand_m3_day": 73162.39617021345,
     "total_allocated_m3_day": 14472.445500000002,
-    "unmet_m3_day": 56835.85367613011,
+    "unmet_m3_day": 58689.95067021345,
     "distance_proxy_m3_km_day": 193988.14679091203,
     "verified_allocation_m3_day": 0
   }

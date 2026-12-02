@@ -87,7 +87,7 @@ def main():
         row['forecasts']=[pick(f,'horizon_days origin_date target_date forecast_status q10 q50 q90 stress_label') for f in water['telemetryForecasts'] if f['sensor']==t['id']]
         data['telemetry'].append(row)
     for p in reuse['plants']:
-        row=pick(p,'id name lat lon capacity_mld utilization_feb_mld reported_reused_feb_mld utilization_mar_mld screened_hydraulic_residual_mld coordinate_difference_km')
+        row=pick(p,'id name lat lon capacity_mld utilization_feb_mld reported_reused_feb_mld utilization_mar_mld utilization_apr_mld latest_utilization_report_month screened_hydraulic_residual_mld coordinate_difference_km')
         row['coordinate_source']='GIS screening reference used in V2 distance model'
         data['plants'].append(locate(row))
     # CHIRPS analogue month, for all watersheds rather than only agricultural demand.

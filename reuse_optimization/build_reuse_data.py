@@ -9,6 +9,7 @@ import rasterio
 from rasterio.features import geometry_mask
 from pyproj import Geod
 from shapely.geometry import shape
+from update_district_evidence import apply_evidence
 GEOD=Geod(ellps='WGS84')
 def rows(name):
     with (DATA/name).open(encoding='utf-8-sig',newline='') as f:return list(csv.DictReader(f))
@@ -103,6 +104,7 @@ obj['defaults'].update(policy='balanced',fairness_strength=1.0,historical_stress
 obj['defaults']['demand_profile']='manual'
 obj['demand_profiles']=json.loads((DATA/'supplementary/pmksy_profiles.json').read_text(encoding='utf8'))
 obj['sources']['pmksy']='Ramanagara District Irrigation Plan 2016, historical field and taluk data; https://pmksy.gov.in/mis/Uploads/2016/20161224054326271-1.pdf'
+apply_evidence(obj)
 js_out('reuse_snapshot.js','REUSE_DATA',obj)
 js_out('farmer_reuse_snapshot.js','FARMER_REUSE_DATA',{'land':land,'climate':monthly,'defaults':obj['defaults'],'sources':obj['sources'],'verified_supply_available':False})
 print('WorldCover cropland (ha):',[(r['watershed_id'],r['cropland_ha']) for r in land]);print('Crop coefficient proxy',composite,'district irrigation fraction',irrigated);print('Climate rows',len(monthly),'Plant screening',plants)

@@ -1,0 +1,9 @@
+stp_id,report_month,design_capacity_mld,reported_utilization_mld,reported_reuse_mld,reported_compliance_status,source_pdf_page,source_url,note
+BWSSB-VV-DOD-20,2025-11,20,25.66,,Complying,25,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/30_Karnataka%20-%20November%202025.pdf,Annexure 1 report value; above design; repeated later; not a daily sample
+BWSSB-VV-DOD-40,2025-11,40,39.95,,Complying,25,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/30_Karnataka%20-%20November%202025.pdf,Annexure 1 reported value; repeated later
+BWSSB-VV-DOD-20,2025-12,20,25.66,,Complying,25,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/9_Karnataka%20-%20December%202025.pdf,Annexure 1 report value; above design; repeated later
+BWSSB-VV-DOD-40,2025-12,40,39.95,,Complying,25,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/9_Karnataka%20-%20December%202025.pdf,Annexure 1 reported value; repeated later
+BWSSB-VV-DOD-20,2026-01,20,25.66,,Complying,25,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/32_Karnataka%20-%20January%202026.pdf,Annexure 1 report value; above design; repeated in February
+BWSSB-VV-DOD-40,2026-01,40,39.95,,Complying,25,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/32_Karnataka%20-%20January%202026.pdf,Annexure 1 reported value; repeated later
+BWSSB-VV-DOD-20,2026-04,20,19.86,,Complying,27,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/44_Karnataka%20-%20April%202026.pdf,Annexure 1 matches March; no paired reuse quantity in this row
+BWSSB-VV-DOD-40,2026-04,40,39.95,,Complying,27,https://nmcg.nic.in/writereaddata/fileupload/ngtmpr/44_Karnataka%20-%20April%202026.pdf,Annexure 1 matches March; no paired reuse quantity in this row
