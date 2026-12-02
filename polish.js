@@ -81,7 +81,7 @@ window.PORTAL_DISCLOSURES=(()=>{
     lakes:['Model provenance','Byramangala outlet chart (separate reference)','Lake station directory','Lake model expansion and validation'],
     stp:[],
     gis:['Mapped monitoring & treatment assets','STP proximity screening','All watershed scores'],
-    reuse:['Watershed demand coverage','Fairness coverage','Policy comparison','Historical irrigation evidence','Groundwater priority evidence','Weather and supply sensitivity','STP source constraints','Archived effluent evidence','Allocation table','Data evidence'],
+    reuse:[], // The reuse workspace has three explicit grouped disclosures.
     models:[],
     data:['Dataset catalog','Model exports & documentation'],
     farmer:['Nearby treatment plants','Estimate irrigation volume']

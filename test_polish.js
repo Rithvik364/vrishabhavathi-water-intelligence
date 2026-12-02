@@ -33,8 +33,11 @@ const created=[],makeDisclosure=tag=>({tag,children:[],open:false,handlers:{},ap
 const disclosureWindow={},disclosureDocument={createElement(tag){const n=makeDisclosure(tag);created.push(n);return n;}};
 vm.runInNewContext(source.slice(source.indexOf('window.PORTAL_DISCLOSURES=')),{window:disclosureWindow,document:disclosureDocument,Set});
 const makePanel=title=>({title,parentElement:null,classList:{contains:()=>true,remove(){}},querySelector:()=>({textContent:title}),replaceWith(n){this.replacement=n;}});
-const primary=makePanel('Agricultural demand and candidate links'),secondary=makePanel('Policy comparison'),advanced=makePanel('Historical irrigation evidence');
-let reopened=0;disclosureWindow.PORTAL_DISCLOSURES.mount({querySelectorAll:()=>[primary,secondary,advanced],querySelector:()=>null},'reuse',()=>reopened++);
-assert(!primary.replacement);assert.equal(secondary.replacement.tag,'details');assert.equal(secondary.replacement.open,false);assert.equal(secondary.replacement.children[0].textContent,'Policy comparison');assert.equal(secondary.replacement.children[1],secondary);assert.equal(advanced.replacement.open,false);
+const primary=makePanel('Lake history'),secondary=makePanel('Model provenance'),advanced=makePanel('Lake station directory');
+let reopened=0;disclosureWindow.PORTAL_DISCLOSURES.mount({querySelectorAll:()=>[primary,secondary,advanced],querySelector:()=>null},'lakes',()=>reopened++);
+assert(!primary.replacement);assert.equal(secondary.replacement.tag,'details');assert.equal(secondary.replacement.open,false);assert.equal(secondary.replacement.children[0].textContent,'Model provenance');assert.equal(secondary.replacement.children[1],secondary);assert.equal(advanced.replacement.open,false);
 secondary.replacement.open=true;secondary.replacement.handlers.toggle();assert.equal(reopened,1);
+const reusePanels=['Watershed demand coverage','Policy comparison','Historical irrigation evidence','STP source constraints'].map(makePanel);
+disclosureWindow.PORTAL_DISCLOSURES.mount({querySelectorAll:()=>reusePanels,querySelector:()=>null},'reuse');
+assert(reusePanels.every(panel=>!panel.replacement),'Reuse grouped panels must not get individual disclosures');
 console.log('PASS: theme toggling/persistence, file URL fallback, other-page links, collapsed sidebar persistence and resize, skeletons and contours.');

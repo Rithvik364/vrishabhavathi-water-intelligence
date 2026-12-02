@@ -61,3 +61,12 @@ html[data-theme=dark] .irr-banner{background:#24443f;border-color:#446b64}html[d
 :root{--radius:0px}
 :where(*,*::before,*::after){border-radius:0!important}
 .snapshot-dot,.tag>span,.window-dots i,.preview-date i,.green-dot,.user-legend i.approximate{border-radius:50%!important}
+
+/* Group supporting reuse results, keeping subheadings visible on expansion. */
+.reuse-group-body{display:grid;gap:0}
+.reuse-group-body>.panel,.reuse-group-body>.grid{margin:0;border:0;box-shadow:none;min-width:0}
+.reuse-group-body>*+*{border-top:1px solid var(--line)!important}
+.reuse-group-body>.grid{gap:0}
+.reuse-group-body>.grid>.panel{margin:0;border:0;box-shadow:none}
+.reuse-group-body>.grid>.panel+.panel{border-left:1px solid var(--line)}
+@media(max-width:1180px){.reuse-group-body>.grid>.panel+.panel{border-left:0;border-top:1px solid var(--line)}}
