@@ -55,3 +55,9 @@ html[data-theme=dark] .irr-banner{background:#24443f;border-color:#446b64}html[d
 @media(max-width:520px){.farmer-form-grid,.farmer-settings .farmer-form-grid{grid-template-columns:1fr}.farmer-week{grid-template-columns:repeat(2,minmax(0,1fr))}.farmer-form-actions{align-items:stretch;flex-direction:column}.farmer-submit{width:100%}.farmer-settings-body,.farmer-area-body{padding:12px}.farmer-plan-heading{gap:8px}.farmer-plan-heading .button{font-size:12px;padding:7px 9px}.farmer-plan .irr-banner{align-items:flex-start;flex-direction:column}.farmer-page .farmer-topbar{flex-wrap:wrap}.farmer-page .farmer-topbar .top-right{flex-wrap:wrap;gap:6px}.farmer-page .farmer-topbar .top-right .button{padding:7px 9px;font-size:13px}}
 .farmer-location-actions{display:flex;align-items:center;flex-wrap:wrap;gap:9px;margin-top:7px}
 .farmer-location-actions .button{white-space:normal}
+
+/* Shared square-corner visual system for every active portal and landing page.
+   Retain only intentionally circular status and geographic legend markers. */
+:root{--radius:0px}
+:where(*,*::before,*::after){border-radius:0!important}
+.snapshot-dot,.tag>span,.window-dots i,.preview-date i,.green-dot,.user-legend i.approximate{border-radius:50%!important}

@@ -183,6 +183,8 @@
     }
     /* Hide scrollbars cleanly */
     ::-webkit-scrollbar { display: none; }
+    /* Match the square-corner style of the current website. */
+    :where(*,*::before,*::after){border-radius:0!important}
   </style>
 </head>
 
