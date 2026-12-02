@@ -40,6 +40,8 @@ class PortalTests(unittest.TestCase):
         self.assertEqual(self.request('/reuse_solver_v2.js','farmer')[0],403)
         self.assertEqual(self.request('/reuse_snapshot.js','farmer')[0],403)
         self.assertEqual(self.request('/farmer_reuse_snapshot.js','farmer')[0],200)
+        self.assertEqual(self.request('/farmer_sources_snapshot.js','farmer')[0],200)
+        self.assertEqual(self.request('/farmer_water_sources.js','farmer')[0],200)
         self.assertEqual(self.request('/irrigation_recommender.js','farmer')[0],200)
         self.assertEqual(self.request('/irrigation_ui.js','farmer')[0],200)
         self.assertEqual(self.request('/irrigation_recommender.js')[0],403)

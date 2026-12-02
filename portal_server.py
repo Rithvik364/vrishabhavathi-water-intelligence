@@ -11,7 +11,7 @@ STATE=ROOT/'portal_state'
 ITERATIONS=310_000
 ROLES={'farmer','developer'}
 PUBLIC={'index.html','login.html','login.js','landing.css','landing.js','landing_preview.js','motion.css','motion.js','polish.css','polish.js','portals.css','dashboard.css','user.html','user.js','user.css','user_snapshot.js','DASHBOARD_GUIDE.md','FULLY_MODIFIED_README.md'}
-FARMER={'farmer.html','farmer.js','farmer_snapshot.js','farmer_reuse_snapshot.js','gis_ui.js','reuse_solver.js','reuse_ui.js','irrigation_recommender.js','irrigation_ui.js'}
+FARMER={'farmer.html','farmer.js','farmer_snapshot.js','farmer_reuse_snapshot.js','farmer_sources_snapshot.js','farmer_water_sources.js','gis_ui.js','reuse_solver.js','reuse_ui.js','irrigation_recommender.js','irrigation_ui.js'}
 DEV_ONLY={'dashboard.html','dashboard.js','dashboard_snapshot.js','gis_snapshot.js','reuse_snapshot.js','reuse_solver_v2.js','legacy_dashboard.html','app.js'}
 DEV_EXT={'.csv','.json','.geojson','.md','.png','.jpg','.jpeg','.svg','.pdf','.txt','.html','.js','.css','.tif'}
 def username_ok(v): return bool(re.fullmatch(r'[A-Za-z0-9_.-]{3,40}',v or ''))

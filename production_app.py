@@ -23,7 +23,7 @@ from werkzeug.security import check_password_hash, generate_password_hash
 ROOT = Path(__file__).resolve().parent
 ROLES = {'farmer', 'developer'}
 PUBLIC = {'index.html','login.html','login.js','landing.css','landing.js','landing_preview.js','motion.css','motion.js','polish.css','polish.js','portals.css','dashboard.css','user.html','user.js','user.css','user_snapshot.js','DASHBOARD_GUIDE.md','FULLY_MODIFIED_README.md'}
-FARMER = {'farmer.html','farmer.js','farmer_snapshot.js','farmer_reuse_snapshot.js'}
+FARMER = {'farmer.html','farmer.js','farmer_snapshot.js','farmer_reuse_snapshot.js','farmer_sources_snapshot.js','farmer_water_sources.js'}
 SHARED = {'gis_ui.js','reuse_solver.js','reuse_ui.js','irrigation_recommender.js','irrigation_ui.js'}
 DEVELOPER = {'dashboard.html','dashboard.js','dashboard_snapshot.js','gis_snapshot.js','reuse_snapshot.js','reuse_solver_v2.js','legacy_dashboard.html','app.js'}
 DEV_DIRS = {'dashboard_data','data','gis_handoff','reuse_optimization','groundwater_v3','lake_v2','lake_v3','lake_hybrid','lake_upgrade','doddabele_stp_model','MAIN-EL-CLAUDE','LAKE MODEL AND CSV','stitch_watershed_management_dashboard'}

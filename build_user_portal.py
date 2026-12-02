@@ -182,6 +182,8 @@ def main():
     assert len(data['scenarios'])==144 and len(data['zones'])==18
     assert 'byramangalatank_cpcb' in data['map_audit']['lake_added_by_geometry']
     (ROOT/'user_snapshot.js').write_text('window.USER_DATA = '+json.dumps(data,separators=(',',':'),allow_nan=False)+';\n',encoding='utf8')
+    from build_farmer_sources import build
+    build(data)
     print(f"User snapshot: {len(data['zones'])} zones, {len(data['assets'])} mapped/research points, {len(data['telemetry'])} telemetry sensors, {len(data['scenarios'])} scenario combinations.")
 
 if __name__=='__main__':

@@ -12,6 +12,12 @@ const reuseData=window.FARMER_REUSE_DATA;
 
 // 1. Verify crop & soil databases
 assert(Object.keys(R.CROPS).length>=7,'Expected at least 7 regional crops');
+assert.equal(Object.keys(R.CROPS).length,23);
+for(const crop of Object.values(R.CROPS)){
+  const r=R.recommend({watershed_id:'05-ARK-AGR-03',crop_id:crop.id,area_acres:1,sowing_date:'2026-10-01',reference_date:'2026-11-28',irrigation_method:'drip',soil_moisture_pct:35,weather_mode:'dry'},{reuseData});
+  assert.equal(r.schedule.length,7,crop.id);
+  assert(r.schedule.every(d=>Number.isFinite(d.irr_m3)&&d.irr_m3>=0),crop.id);
+}
 assert(Object.keys(R.SOILS).length>=4,'Expected at least 4 soil profiles');
 assert.equal(R.CROPS.finger_millet.kc.mid,1.00);
 assert.equal(R.CROPS.maize.kc.mid,1.20);
@@ -117,5 +123,33 @@ assert.match(uiSource,/id="farmerPlanForm" novalidate/);assert.match(uiSource,/i
 assert.match(uiSource,/id="irrLocate"/);
 assert.match(uiSource,/<details class="portal-disclosure section farmer-settings" id="irrAdvanced">/);
 assert.match(read('gis_ui.js'),/<details class="portal-disclosure section farmer-area" id="farmerAreaDetails">/);
+vm.runInContext(read('farmer_sources_snapshot.js'),context);
+vm.runInContext(read('farmer_water_sources.js'),context);
+vm.runInContext(read('gis_ui.js'),context);
+const S=window.FARMER_SOURCES,sourceData=window.FARMER_SOURCE_DATA,farm=window.FARMER_DATA;
+assert.equal(Object.keys(sourceData.scenarios).length,36);
+assert.equal((UI.cropOptions(R.CROPS).match(/<option /g)||[]).length,23);
+for(const zone of reuseData.land){
+  const found=S.nearby(sourceData,farm,zone.watershed_id);
+  assert(found.sources.some(a=>a.asset_type==='well'));
+  assert(found.sources.some(a=>a.asset_type==='lake'));
+  assert(found.sources.every(a=>a.distance_km>=0&&a.distance_km<=30));
+  const map=window.GIS_UI.map(farm,zone.watershed_id,'risk',true,found);
+  assert.match(map,/data-farm-source=/);assert.match(map,/source-well/);assert.match(map,/source-lake/);assert.match(map,/farmer-origin-marker/);
+  assert(!/NaN|Infinity/.test(map));
+}
+S.setLocation('05-ARK-AGR-03',12.80,77.35);
+assert.equal(S.nearby(sourceData,farm,'05-ARK-AGR-03').origin.kind,'device location');
+assert.notEqual(S.nearby(sourceData,farm,'05-ARK-AGR-01').origin.kind,'device location');
+const planSources=S.render(sourceData,farm,dryNow,'dry');
+assert.match(planSources,/Quantity unknown/);assert.match(planSources,/Illustrative V2 area-share scenario/);assert.match(planSources,/Available litres per day/);assert.match(planSources,/Not confirmed delivery/);
+for(const p of sourceData.assets.filter(a=>a.asset_type==='stp')){
+  const est=S.sourceEstimate(sourceData,dryNow,p.asset_id,'dry');assert(est);
+  assert(est.next_litres<=dryNow.recommendation.volume_litres+1e-6);
+  assert(est.weekly_litres<=dryNow.recommendation.weekly_volume_m3*1000+1e-6);
+}
+assert.equal(S.knownSupply(dryNow,0).weekly_litres,0);
+assert.equal(S.knownSupply(dryNow,-1),null);
+const limited=S.knownSupply(dryNow,1000);assert(limited.next_litres<=1000);assert(limited.weekly_litres<=7000);assert(Math.abs(limited.weekly_litres+limited.remaining_litres-dryNow.recommendation.weekly_volume_m3*1000)<1e-6);
 
 console.log('PASS: FAO-56 crop stages, soil-water balance, rainfall postponement, groundwater advisory, and farmer-friendly unit, input, forecast and schedule checks.');

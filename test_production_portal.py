@@ -49,7 +49,7 @@ class HostedPortalTests(unittest.TestCase):
         self.assertEqual(success.location,'/farmer.html')
         cookie=next(x for x in success.headers.getlist('Set-Cookie') if x.startswith('water_session='))
         for flag in ['Secure','HttpOnly','SameSite=Strict']: self.assertIn(flag,cookie)
-        for path in ['/farmer.html','/farmer.js','/farmer_snapshot.js','/irrigation_recommender.js','/irrigation_ui.js','/reuse_solver.js']:
+        for path in ['/farmer.html','/farmer.js','/farmer_snapshot.js','/farmer_sources_snapshot.js','/farmer_water_sources.js','/irrigation_recommender.js','/irrigation_ui.js','/reuse_solver.js']:
             self.assertEqual(self.get(path).status_code,200,path)
         self.assertIn('https://api.open-meteo.com',self.get('/farmer.html').headers['Content-Security-Policy'])
         self.assertIn('geolocation=(self)',self.get('/farmer.html').headers['Permissions-Policy'])

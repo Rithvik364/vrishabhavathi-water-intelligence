@@ -133,6 +133,32 @@ window.IRRIGATION_RECOMMENDER=(()=>{
     }
   };
 
+  // FAO-56 Tables 11, 12 and 22: representative growth lengths from example
+  // climates, generic Kc and root-zone parameters. Not local cultivar calibration.
+  const extraCrops=[
+    ['sorghum','Sorghum (Jowar)',[20,35,40,30],[.30,1.05,.55],[.25,1.20],.55],
+    ['wheat','Wheat',[15,25,50,30],[.30,1.15,.30],[.25,1.20],.55],
+    ['groundnut','Groundnut (Peanut)',[25,35,45,25],[.40,1.15,.60],[.20,.75],.50],
+    ['green_gram','Green gram (Moong)',[20,30,30,20],[.40,1.05,.35],[.20,.80],.45],
+    ['soybean','Soybean',[15,15,40,15],[.40,1.15,.50],[.20,.90],.50],
+    ['sunflower','Sunflower',[25,35,45,25],[.35,1.10,.35],[.25,1.10],.45],
+    ['sesame','Sesame (Til)',[20,30,40,20],[.35,1.10,.25],[.25,1.20],.60],
+    ['onion','Onion (Bulb)',[15,25,70,40],[.70,1.05,.75],[.15,.45],.30],
+    ['potato','Potato',[25,30,30,30],[.50,1.15,.75],[.15,.50],.35],
+    ['cabbage','Cabbage',[25,35,25,10],[.70,1.05,.95],[.15,.65],.45],
+    ['carrot','Carrot',[20,30,30,20],[.70,1.05,.95],[.15,.75],.35],
+    ['cauliflower','Cauliflower',[35,50,40,15],[.70,1.05,.95],[.15,.55],.45],
+    ['brinjal','Brinjal (Eggplant)',[30,40,40,20],[.60,1.05,.90],[.20,.90],.45],
+    ['cucumber','Cucumber',[20,30,40,15],[.60,1.00,.75],[.20,.90],.50],
+    ['watermelon','Watermelon',[20,30,30,30],[.40,1.00,.75],[.20,1.10],.40],
+    ['spinach','Spinach (Palak)',[20,20,15,5],[.70,1.00,.95],[.10,.40],.20]
+  ];
+  for(const [id,name,stages,k,z,p] of extraCrops){
+    CROPS[id]={id,name,stages,kc:{ini:k[0],mid:k[1],end:k[2]},zr:{min:z[0],max:z[1]},p,paddy:false,
+      source:'FAO-56 Tables 11, 12 & 22; generic growth-stage and root-zone assumptions (not locally calibrated)',
+      stp_suitability:'No water-source approval is implied. Check crop-specific water quality, local permissions and delivery with the responsible authority.'};
+  }
+
   const METHODS={
     drip:{id:'drip',name:'Drip irrigation',efficiency:0.90,wetted_fraction:0.55,raw_factor:0.40,note:'90% efficiency; wets ~55% of root zone with frequent light applications.'},
     sprinkler:{id:'sprinkler',name:'Sprinkler irrigation',efficiency:0.75,wetted_fraction:1.00,raw_factor:1.00,note:'75% efficiency; full-area wetting. Avoid overhead spray with unverified reclaimed water.'},
@@ -496,7 +522,7 @@ window.IRRIGATION_RECOMMENDER=(()=>{
       schedule,
       assumptions:[
         `Soil profile: ${soil.name} (FC ${(soil.fc*100).toFixed(0)}%, PWP ${(soil.pwp*100).toFixed(0)}%, AWC ${soil.awc_mm_m} mm/m). ${soil.source}.`,
-        `Crop parameters: ${crop.name} — stages ${crop.stages.join('/')} days, Kc ${crop.kc.ini}/${crop.kc.mid}/${crop.kc.end}, root depth ${crop.zr.min}–${crop.zr.max} m, base MAD p=${crop.p}${crop.paddy?' (paddy percolation '+crop.paddy_percolation_mm_day+' mm/day)':''}.`,
+        `Crop parameters: ${crop.name} — stages ${crop.stages.join('/')} days, Kc ${crop.kc.ini}/${crop.kc.mid}/${crop.kc.end}, root depth ${crop.zr.min}–${crop.zr.max} m, base MAD p=${crop.p}${crop.paddy?' (paddy percolation '+crop.paddy_percolation_mm_day+' mm/day)':''}. ${crop.source}.`,
         `Application method: ${method.name} (${Math.round(method.efficiency*100)}% efficiency, ${Math.round((crop.paddy?1:method.wetted_fraction)*100)}% wetted root zone).`,
         `Soil moisture initialization: ${withRain.moistureSource}.`,
         `Weather basis: ${weatherPack.source}.`

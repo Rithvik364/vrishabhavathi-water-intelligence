@@ -6,6 +6,10 @@ window.IRRIGATION_UI=(()=>{
   const esc=v=>String(v??'—').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const fmt=(v,n=1)=>v==null||!Number.isFinite(Number(v))?'—':Number(v).toLocaleString('en-IN',{maximumFractionDigits:n});
   const opts=(items,cur)=>items.map(([k,t])=>`<option value="${esc(k)}"${String(k)===String(cur)?' selected':''}>${esc(t)}</option>`).join('');
+  function cropOptions(crops){
+    const groups={'Grains & millets':['finger_millet','maize','rice','sorghum','wheat'],'Pulses & oilseeds':['pulses','green_gram','groundnut','soybean','sunflower','sesame'],'Vegetables & fruit':['tomato','onion','potato','cabbage','carrot','cauliflower','brinjal','cucumber','watermelon','spinach'],'Other crops':['sugarcane','mulberry']};
+    return Object.entries(groups).map(([name,ids])=>`<optgroup label="${esc(name)}">${opts(ids.filter(id=>crops[id]).map(id=>[id,crops[id].name]),'finger_millet')}</optgroup>`).join('');
+  }
   const areaUnits=[['acre','Acres'],['gunta','Guntas'],['hectare','Hectares'],['sqm','Square metres']];
   const areaFactors={acre:1,gunta:1/40,hectare:10000/4046.8564224,sqm:1/4046.8564224};
   function areaToAcres(value,unit){
@@ -243,7 +247,7 @@ window.IRRIGATION_UI=(()=>{
       <form id="farmerPlanForm" novalidate>
         <div class="farmer-form-grid">
           <div class="field"><label for="irrWatershed">Where is your farm?</label><select id="irrWatershed">${opts([['','Choose a farm zone'],...wsChoices],initialWs)}</select><div class="farmer-location-actions"><button class="button outline small" id="irrLocate" type="button">Use my location</button><button class="farmer-link" id="irrFindArea" type="button">Find area on map</button></div><small id="irrLocationStatus" role="status" aria-live="polite">Location matching stays on this device.</small></div>
-          <div class="field"><label for="irrCrop">What are you growing?</label><select id="irrCrop">${opts(Object.values(R.CROPS).map(c=>[c.id,c.name]),'finger_millet')}</select><small>Choose the crop you want to water.</small></div>
+          <div class="field"><label for="irrCrop">What are you growing?</label><select id="irrCrop">${cropOptions(R.CROPS)}</select><small>Choose the crop you want to water.</small></div>
           <div class="field"><label for="irrAcres">How large is your farm?</label><div class="farmer-unit-field"><input id="irrAcres" inputmode="decimal" type="number" min="0" step="any" value="1"><select id="irrAreaUnit" aria-label="Land area unit">${opts(areaUnits,'acre')}</select></div><small>Enter any positive size, including decimals.</small></div>
           <div class="field"><label for="irrSowingDate">When did you plant the crop?</label><input id="irrSowingDate" type="date" value="${isoDaysAgo(45)}"><small>Used to estimate the crop's growth stage.</small></div>
           <div class="field"><label for="irrMethod">How do you water the crop?</label><select id="irrMethod">${opts(Object.values(R.METHODS).map(m=>[m.id,m.name]),'drip')}</select><small>Choose your usual watering method.</small></div>
@@ -303,6 +307,8 @@ window.IRRIGATION_UI=(()=>{
           return;
         }
         const zone=result.id,eligible=wsChoices.some(([id])=>id===zone);
+        window.FARMER_SOURCES?.setLocation(zone,latitude,longitude);
+        if(areaDetails)areaDetails.open=true;
         if(farmWs&&[...farmWs.options].some(o=>o.value===zone)){farmWs.value=zone;farmWs.dispatchEvent(new Event('change',{bubbles:true}));}
         if(eligible){
           $('irrWatershed').value=zone;
@@ -423,6 +429,8 @@ window.IRRIGATION_UI=(()=>{
           <div class="farmer-week-head"><div><h3>What to do over the next 7 days</h3><p>Estimated total: about ${fmt(rec.weekly_volume_m3*1000,0)} litres. Daily values are rounded.</p></div></div>
           ${renderSimpleSchedule(res)}
 
+          ${window.FARMER_SOURCES?.render(window.FARMER_SOURCE_DATA,farmerData,res,params.weather_mode)||''}
+
           <details class="portal-disclosure section farmer-technical"><summary>See the calculation, graph &amp; detailed schedule</summary><div class="farmer-settings-body">
           <p>Soil water is used by the crop each day and replenished by rain or irrigation. The plan uses FAO-56 crop-water calculations and assumed soil properties.</p>
           ${renderStageTimeline(res.crop,st)}
@@ -490,11 +498,8 @@ window.IRRIGATION_UI=(()=>{
               <p class="subtle">Local groundwater evidence for ${esc(res.watershed_id)}.</p>
               ${renderGroundwater(farmerData,res)}
           </div></details>
-          <details class="portal-disclosure section"><summary>Other water sources (treatment plants)</summary><div class="farmer-settings-body">
-              <p class="subtle">Nearby treatment facilities and crop suitability. No delivery or suitability is verified.</p>
-              ${renderPlants(farmerData,res.watershed_id,res.crop)}
-          </div></details>
         `;
+        window.FARMER_SOURCES?.bind(res,openFarmMap);
       }catch(err){
         $('irrOutput').innerHTML=`<div class="note">${esc(err.message)}</div>`;
       }finally{
@@ -552,5 +557,5 @@ window.IRRIGATION_UI=(()=>{
     }
   }
 
-  return {mount,areaToAcres,inputError,forecastCovers,renderSimpleSchedule,locateWatershed};
+  return {mount,areaToAcres,inputError,forecastCovers,renderSimpleSchedule,locateWatershed,cropOptions};
 })();
