@@ -20,7 +20,7 @@ for (const value of html.matchAll(/\b(?:href|src)="([^"]+)"/g)) {
 }
 assert.match(dashboard,/href="index\.html"[^>]*aria-label="Project home"/);
 assert.doesNotMatch(html,/id="landingPreview"|class="preview-caption"|class="tag"/);
-assert.match(html,/href="user\.html">User portal/);
+assert.match(html,/href="user\.html">Government Planner/);
 assert.match(html,/href="login\.html\?role=developer"/);
 assert.match(html,/href="login\.html\?role=farmer"/);
 assert.match(read('landing.css'),/\.hero-inner\{min-height:calc\(100vh - 72px\);min-height:calc\(100svh - 72px\);display:grid;place-items:center/);

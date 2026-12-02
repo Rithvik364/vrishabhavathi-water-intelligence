@@ -60,6 +60,52 @@ window.USER_UI=(()=>{
     return {...base,allocated_mld:0,supply_mld:0,rows:base.rows.map(r=>({...r,allocated_mld:0,remaining_mld:r.demand_mld,coverage:r.demand_mld>0?0:null})),flows:base.flows.map(f=>({...f,allocation_mld:0}))};
   };
   const agRow=(r,id)=>r.rows.find(a=>a.watershed_id===id);
+  // The planner keeps evidence dimensions separate. AHP is the supplied
+  // screening order, not a newly invented composite risk or spending score.
+  function plannerRows(d,s){
+    const r=scenario(d,{...s,mode:'conditional'});
+    return rankZones(d).map((z,i)=>{
+      const id=z.watershed_id,q=modelZone(d,id,{layer:'groundwater',view:'model'}),a=agRow(r,id);
+      const direct=exact(d,id,'lake').filter(x=>x.observation?.parameter==='BOD'&&Number.isFinite(x.observation.value));
+      const worst=direct.reduce((x,y)=>!x||y.observation.value>x.observation.value?y:x,null);
+      const bod=worst?.observation?.value??null,well=z.coverage.well_direct+z.coverage.telemetry_direct;
+      const actions=[];
+      if(z.risk_class==='High')actions.push('Review recharge and conservation options with field survey');
+      if(q.class==='elevated'||q.class==='watch')actions.push(well?'Check updated local water levels':'Establish or verify groundwater monitoring');
+      else if(!well)actions.push('Verify local groundwater monitoring coverage');
+      if(bod!=null&&bod>=10)actions.push('Request confirmatory lake water sampling');
+      else if(!direct.length)actions.push('Check whether lake monitoring or inventory is needed');
+      if(a&&a.allocated_mld>0)actions.push('Assess treated-water route, supply commitments and irrigation quality');
+      else if(a&&a.demand_mld>0)actions.push('Review irrigation demand and alternative supplies');
+      if(!actions.length)actions.push('Continue evidence review and routine monitoring');
+      return {ahp_rank:i+1,watershed:id,zone_type:label(z.zone_type),ahp_score:z.integrated_risk_score,ahp_class:z.risk_class,
+        groundwater_research_class:modelLabel(q),groundwater_model_basis:modelBasis(q),direct_groundwater_references:well,official_stress:'Unverified',
+        highest_archived_bod_mgl:bod,bod_sample_date:worst?.observation.date??null,bod_monitoring_site:worst?.asset_name??null,lake_evidence:direct.length?'Direct archived sample':lakeStatus(z),
+        agricultural_demand_mld:a?.demand_mld??null,conditional_allocation_mld:a?.allocated_mld??null,remaining_demand_mld:a?.remaining_mld??null,
+        suggested_field_review:actions.join('; ')};
+    });
+  }
+  function plannerOverview(d,s){
+    const r=scenario(d,{...s,mode:'conditional'}),rows=plannerRows(d,s),high=rows.filter(x=>x.ahp_class==='High').length;
+    const elevated=rows.filter(x=>x.groundwater_research_class==='Elevated relative depth').length;
+    const hot=rows.filter(x=>x.highest_archived_bod_mgl!=null&&x.highest_archived_bod_mgl>=10).length;
+    const measured=rows.filter(x=>x.highest_archived_bod_mgl!=null).length;
+    const coverage=r.demand_mld>0?r.allocated_mld/r.demand_mld:null;
+    const holdout=d.regional_model?.matched_test,spatial=d.lake_upgrade?.spatial?.holdout?.corridor?.candidate;
+    const capacity=d.plants.reduce((x,p)=>x+p.capacity_mld,0),utilization=d.plants.reduce((x,p)=>x+p.utilization_mar_mld,0),dry=scenario(d,{...s,mode:'conditional',weather:'dry'}),wet=scenario(d,{...s,mode:'conditional',weather:'wet'});
+    const nav=(layer,view,text)=>'<button class="button outline small" type="button" data-plan-layer="'+esc(layer)+'" data-plan-view="'+esc(view)+'">'+esc(text)+'</button>';
+    const action=(tag,title,value,desc,agency,link)=>'<article class="planner-action"><p class="user-kicker">'+esc(tag)+'</p><h3>'+esc(title)+'</h3><strong class="planner-value">'+esc(value)+'</strong><p>'+esc(desc)+'</p><div class="planner-agency"><strong>Responsible stakeholders</strong><span>'+esc(agency)+'</span></div>'+link+'</article>';
+    const rowsHtml=rows.map(x=>'<tr><td>'+x.ahp_rank+'</td><td><button type="button" class="table-action" data-plan-zone="'+esc(x.watershed)+'">'+esc(short(x.watershed))+'</button></td><td>'+fmt(x.ahp_score,1)+' / 100 · '+esc(x.ahp_class)+'</td><td>'+esc(x.groundwater_research_class)+'<small>'+esc(x.groundwater_model_basis)+'</small></td><td>'+(x.highest_archived_bod_mgl==null?esc(x.lake_evidence):fmt(x.highest_archived_bod_mgl,1)+' mg/L<small>'+esc(x.bod_sample_date)+'</small>')+'</td><td>'+(x.agricultural_demand_mld==null?'Outside model':fmt(x.conditional_allocation_mld,2)+' / '+fmt(x.agricultural_demand_mld,2)+' MLD')+'</td><td class="wrap">'+esc(x.suggested_field_review)+'</td></tr>').join('');
+    return '<div class="user-metrics" data-layout="four">'+metric('Watersheds assessed',String(rows.length),'Project planning area')+metric('High AHP screening',String(high),'Supplied risk proxy; survey first')+metric('Archived BOD hotspots',hot+' watersheds',measured+' watersheds with direct BOD evidence')+metric('Potential freshwater substitution',pct(coverage),fmt(r.allocated_mld,2)+' MLD conditional allocation')+'</div>'+
+      '<section class="planner-section"><h3>Water balance · '+esc(months[s.month-1])+'</h3><p class="planner-muted">Historical weather analogue '+esc(r.historical_month)+' · 25% hypothetical hydraulic diversion · '+esc(label(s.weather))+' weather</p><div class="planner-balance">'+metric('Agricultural demand',fmt(r.demand_mld,2)+' MLD','Modeled irrigation requirement')+metric('Conditional STP allocation',fmt(r.allocated_mld,2)+' MLD','Not approved water supply')+metric('Remaining demand',fmt(r.demand_mld-r.allocated_mld,2)+' MLD','After the scenario')+'</div><div class="planner-progress" role="img" aria-label="'+esc(pct(coverage)+' of modeled demand conditionally covered')+'"><span style="width:'+Math.min(100,Math.max(0,(coverage||0)*100))+'%"></span></div><p class="planner-muted">'+(coverage==null?'No positive modeled demand.':pct(coverage)+' could be met under the scenario; confirmed delivery and suitability remain unverified.')+'</p></section>'+
+      '<section class="planner-section"><h3>Stakeholder action areas</h3><p class="planner-muted">Review these findings before prioritizing fieldwork or investment. The actions are suggested investigations, not operating instructions.</p><div class="planner-actions">'+
+      action('GROUNDWATER','Target monitoring and recharge studies',elevated+' / '+rows.length+' estimated elevated','Use the AHP screening order and V4 research estimates to choose field surveys. Regional labels are not official stress classifications.','CGWB · Karnataka Groundwater Authority · local planners',nav('groundwater','priority','Inspect intervention priorities'))+
+      action('LAKE QUALITY','Prioritize confirmatory sampling',hot+' watershed hotspots','Latest directly mapped archived BOD samples at or above the project 10 mg/L screening threshold. Request up-to-date sampling; the estimate is not a safety classification.','KSPCB · lake management authorities',nav('lakes','result','Inspect measured BOD'))+
+      action('TREATED WATER','Evaluate capacity and reuse infrastructure',fmt(capacity,0)+' MLD design capacity','The two Doddabele plants reported '+fmt(utilization,2)+' MLD utilization in March 2026. Review plant capacity and existing commitments, then assess water suitability and route feasibility for the four farm zones.','BWSSB · Water Resources Department',nav('agriculture','allocation','Review conditional allocations'))+
+      action('AGRICULTURE & SEASONAL','Plan irrigation under different seasons',fmt(wet.demand_mld,1)+'–'+fmt(dry.demand_mld,1)+' MLD','Wet-to-dry historical demand range for the selected month and irrigation assumptions. Compare seasonal demand and farm watering plans.','Department of Agriculture · farmers',nav('seasonal','result','Compare seasonal demand')+' <a class="button outline small" href="login.html?role=farmer">Farmer irrigation planner</a>')+
+      '</div></section><section class="planner-section"><div class="user-route-heading"><div><h3>Watershed action register</h3><p>Ordered by the supplied AHP score, not an independently validated composite risk or funding priority. Select a watershed to inspect its map.</p></div></div><div class="table-wrap planner-register"><table><thead><tr><th>AHP rank</th><th>Watershed</th><th>AHP screening</th><th>Groundwater estimate</th><th>Archived lake BOD</th><th>Conditional allocation / demand</th><th>Suggested field review</th></tr></thead><tbody>'+rowsHtml+'</tbody></table></div></section>'+
+      '<details class="user-disclosure planner-readiness"><summary>Evidence readiness and model limitations</summary><div class="planner-readiness-body"><p><strong>Groundwater:</strong> '+(holdout?fmt(holdout.accuracy*100,1)+'% regional holdout accuracy. ':'')+'Use the classifier for screening and field checks, not a definitive water-stress finding.</p><p><strong>Lake BOD:</strong> '+(spatial?fmt(spatial.mae_mgl,2)+' mg/L corridor spatial holdout MAE. ':'')+'Re-test the water before deciding on any intervention or safe use.</p><p><strong>STP and reuse:</strong> Historical plant records and mathematical allocation validation support what-if screening, but current agricultural supply and pipe routes are not confirmed.</p><p><strong>Irrigation:</strong> Demand is derived from mapped cropland, climate and proxy crop parameters. Farm-level scheduling requires inputs and independent field validation.</p></div></details>';
+  }
   const agViewName={demand:'Agricultural water demand',allocation:'Treated-water allocation',share:'Demand coverage / potential freshwater savings',remaining:'Remaining water demand',scope:'Irrigation model coverage'};
   const agValue=(a,v)=>v==='demand'?a.demand_mld:v==='allocation'?a.allocated_mld:v==='remaining'?a.remaining_mld:a.coverage;
   const agValueLabel=(a,v)=>!a?'Outside agricultural model scope':v==='scope'?'Included in agricultural model':v==='share'?(a.coverage==null?'Not applicable — no positive demand':pct(a.coverage)+' demand coverage'):fmt(agValue(a,v),2)+' MLD';
@@ -403,17 +449,34 @@ window.USER_UI=(()=>{
   function mount(d){
     const hash=location.hash.slice(1),legacyViews={scarcity:'remaining',reuse:'allocation',freshwater:'share',priority:'priority'},redirect=Object.hasOwn(legacyViews,hash)?legacyViews[hash]:null;
     const s={layer:redirect?(hash==='priority'?'groundwater':'agriculture'):LAYERS.some(l=>l.id===hash)?hash:'groundwater',view:redirect||null,zone:'05-ARK-AGR-03',point:null,month:3,weather:'typical',profile:'manual',mode:'conditional',zoom:1};
+    let showPlanner=!redirect&&(!hash||hash==='overview'||!LAYERS.some(l=>l.id===hash));
     if(redirect)history.replaceState(null,'','#'+s.layer);
     $('userZone').innerHTML=rankZones(d).map(z=>'<option value="'+esc(z.watershed_id)+'" '+(z.watershed_id===s.zone?'selected':'')+'>'+esc(short(z.watershed_id)+' · '+label(z.zone_type))+'</option>').join('');
     $('userMonth').innerHTML=months.map((m,i)=>'<option value="'+(i+1)+'" '+(i+1===s.month?'selected':'')+'>'+esc(m)+'</option>').join('');
+    $('plannerMonth').innerHTML=$('userMonth').innerHTML;
     let current;
     function selectZone(id){if(!d.zones.some(z=>z.watershed_id===id))return;s.zone=id;s.point=null;$('userZone').value=id;refresh();}
     function selectPoint(id){if(!id){s.point=null;refresh();return;}const p=points(d,s).find(a=>a.id===id);if(!p)return;s.point=id;if(p.watershed_id){s.zone=p.watershed_id;$('userZone').value=s.zone;}refresh();}
     function bindNode(el,fn){el.onclick=fn;el.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();fn();}}}
+    function openMap(layer,view=null,zone=null){
+      if(!LAYERS.some(l=>l.id===layer))return;
+      showPlanner=false;s.layer=layer;s.view=choices[layer].some(v=>v[0]===view)?view:null;s.zoom=1;s.point=null;
+      if(zone&&d.zones.some(z=>z.watershed_id===zone)){s.zone=zone;$('userZone').value=zone;}
+      history.replaceState(null,'','#'+layer);refresh();
+    }
+    function openPlanner(){showPlanner=true;history.replaceState(null,'','#overview');refresh();}
     function refresh(){
       current=render(d,s);$('userLayerTag').textContent=current.layer.models;$('userLayerTitle').textContent=current.layer.title;$('userLayerDescription').textContent=current.layer.description;
-      $('userLayers').innerHTML=LAYERS.map(l=>'<button type="button" class="user-layer-button '+(l.id===s.layer?'active':'')+'" data-layer="'+l.id+'" aria-pressed="'+String(l.id===s.layer)+'"><span class="user-layer-icon" aria-hidden="true">'+esc(l.icon)+'</span><span><strong>'+esc(l.title)+'</strong><small>'+esc(l.models)+'</small></span></button>').join('');
-      $('userLayers').querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>{s.layer=b.dataset.layer;s.view=null;s.zoom=1;s.point=null;history.replaceState(null,'','#'+s.layer);refresh();});
+      $('plannerStage').hidden=!showPlanner;$('userMapStage').hidden=showPlanner;
+      const nav=[{id:'overview',title:'Planning overview',models:'Actions, evidence & water balance',icon:'▤'},...LAYERS];
+      $('userLayers').innerHTML=nav.map(l=>{const active=l.id===(showPlanner?'overview':s.layer);return '<button type="button" class="user-layer-button '+(active?'active':'')+'" data-layer="'+l.id+'" aria-pressed="'+String(active)+'"><span class="user-layer-icon" aria-hidden="true">'+esc(l.icon)+'</span><span><strong>'+esc(l.title)+'</strong><small>'+esc(l.models)+'</small></span></button>';}).join('');
+      $('userLayers').querySelectorAll('[data-layer]').forEach(b=>b.onclick=()=>b.dataset.layer==='overview'?openPlanner():openMap(b.dataset.layer));
+      for(const [user,planner,k] of [['userMonth','plannerMonth','month'],['userWeather','plannerWeather','weather'],['userProfile','plannerProfile','profile']]){$(user).value=String(s[k]);$(planner).value=String(s[k]);}
+      if(showPlanner){
+        $('plannerContent').innerHTML=plannerOverview(d,s);
+        $('plannerContent').querySelectorAll('[data-plan-layer]').forEach(b=>b.onclick=()=>openMap(b.dataset.planLayer,b.dataset.planView));
+        $('plannerContent').querySelectorAll('[data-plan-zone]').forEach(b=>b.onclick=()=>openMap('groundwater','priority',b.dataset.planZone));
+      }
       $('userView').innerHTML=choices[s.layer].map(([k,n])=>'<option value="'+esc(k)+'" '+(viewOf(s)===k?'selected':'')+'>'+esc(n)+'</option>').join('');
       $('userPoint').innerHTML='<option value="">Select a monitoring point</option>'+[...points(d,s)].sort((a,b)=>a.name.localeCompare(b.name)).map(p=>'<option value="'+esc(p.id)+'" '+(p.id===s.point?'selected':'')+'>'+esc(p.name+' · '+(p.spatial_match==='exact_within'?short(p.watershed_id):'approx./outside'))+'</option>').join('');
       document.querySelectorAll('.scenario-control').forEach(el=>el.hidden=['groundwater','lakes'].includes(s.layer)&&!priorityView(s));
@@ -427,11 +490,13 @@ window.USER_UI=(()=>{
     $('userPoint').onchange=e=>selectPoint(e.target.value);
     $('userView').onchange=e=>{s.view=choices[s.layer].some(v=>v[0]===e.target.value)?e.target.value:choices[s.layer][0][0];if(s.layer!=='agriculture')s.point=null;refresh();};
     for(const [id,k,convert] of [['userMonth','month',Number],['userWeather','weather',String],['userProfile','profile',String]])$(id).onchange=e=>{s[k]=convert(e.target.value);refresh();};
+    for(const [id,k,convert] of [['plannerMonth','month',Number],['plannerWeather','weather',String],['plannerProfile','profile',String]])$(id).onchange=e=>{s[k]=convert(e.target.value);refresh();};
     $('userZoomIn').onclick=()=>{s.zoom=Math.min(3,s.zoom*1.35);refresh();};$('userZoomOut').onclick=()=>{s.zoom=Math.max(1,s.zoom/1.35);refresh();};$('userZoomReset').onclick=()=>{s.zoom=1;refresh();};
-    function exportCsv(rows,name){if(!rows.length)return;const k=Object.keys(rows[0]),csv=v=>'"'+String(v??'').replaceAll('"','""')+'"';const meta={snapshot_date:d.as_of,map_layer:s.layer,map_display:viewOf(s),planning_month:s.month,historical_weather:s.weather,irrigation_profile:s.profile,allocation_mode:s.mode};const mk=Object.keys(meta);const blob=new Blob([[...mk,...k].map(csv).join(',')+'\n'+rows.map(r=>[...mk.map(x=>meta[x]),...k.map(x=>r[x])].map(csv).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
+    function exportCsv(rows,name,scope='map'){if(!rows.length)return;const k=Object.keys(rows[0]),csv=v=>'"'+String(v??'').replaceAll('"','""')+'"';const meta={snapshot_date:d.as_of,map_layer:scope==='planner'?'planning_overview':s.layer,map_display:scope==='planner'?'action_register':viewOf(s),planning_month:s.month,historical_weather:s.weather,irrigation_profile:s.profile,allocation_mode:s.mode};const mk=Object.keys(meta);const blob=new Blob([[...mk,...k].map(csv).join(',')+'\n'+rows.map(r=>[...mk.map(x=>meta[x]),...k.map(x=>r[x])].map(csv).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
     $('userExport').onclick=()=>exportCsv(current.rows,'corridor-'+s.layer+'-'+viewOf(s)+'.csv');
+    $('plannerExport').onclick=()=>exportCsv(plannerRows(d,s),'corridor-planning-action-register.csv','planner');
     refresh();$('userMain').setAttribute('aria-busy','false');
   }
-  return {LAYERS,render,scenario,rowsFor,mount,rankZones,choices,explainMap};
+  return {LAYERS,render,scenario,rowsFor,mount,rankZones,choices,explainMap,plannerRows,plannerOverview};
 })();
 if(typeof document!=='undefined'&&document.getElementById('userMain')&&window.USER_DATA)window.USER_UI.mount(window.USER_DATA);

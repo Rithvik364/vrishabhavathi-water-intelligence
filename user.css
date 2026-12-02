@@ -37,3 +37,43 @@ html[data-theme=dark] .user-header{background:#203741}html[data-theme=dark] .use
 @media(max-width:1180px){.user-metrics[data-layout="four"]{grid-template-columns:repeat(2,minmax(0,1fr))}.user-metrics[data-layout="four"] .user-metric:nth-child(2){border-right:0}.user-metrics[data-layout="four"] .user-metric:nth-child(-n+2){border-bottom:1px solid var(--line)}}
 @media(max-width:550px){.user-route-heading{flex-direction:column}}
 @media(prefers-reduced-motion:reduce){.user-disclosure>summary::after,.user-supporting-details>summary::after{transition:none}}
+
+/* Government Planner overview; all four existing map views share this workspace. */
+.user-stage[hidden]{display:none}
+.planner-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.planner-section{margin-top:22px}
+.planner-section h3{font-size:19px;letter-spacing:-.02em}
+.planner-muted{color:var(--muted);font-size:13px;margin:5px 0 12px}
+.planner-balance{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);background:var(--panel)}
+.planner-balance .user-metric{border-right:1px solid var(--line)}
+.planner-balance .user-metric:last-child{border-right:0}
+.planner-balance .user-metric strong{font-size:clamp(18px,1.8vw,26px)}
+.planner-progress{height:9px;background:var(--surface-strong);margin-top:12px;overflow:hidden}
+.planner-progress span{display:block;height:100%;background:var(--accent)}
+.planner-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.planner-action{border:1px solid var(--line);background:var(--surface-field);padding:16px;display:flex;flex-direction:column;align-items:flex-start;min-width:0;gap:7px}
+.planner-action h3{font-size:16px;line-height:1.3}
+.planner-action .user-kicker{font-size:11px;margin:0}
+.planner-value{font-size:24px;line-height:1.2;color:var(--accent);letter-spacing:-.035em}
+.planner-action>p:not(.user-kicker){color:var(--muted);font-size:14px;line-height:1.5}
+.planner-agency{margin-top:auto;border-top:1px solid var(--line);padding-top:10px;width:100%;color:var(--muted);font-size:12px}
+.planner-agency strong,.planner-agency span{display:block}
+.planner-agency strong{color:var(--ink);margin-bottom:3px}
+.planner-action .button{font-size:12px;white-space:normal}
+.planner-register{border:1px solid var(--line);max-height:420px;overflow:auto}
+.planner-register thead th{position:sticky;top:0;z-index:1}
+.planner-register td{white-space:normal;min-width:100px;font-size:12px;line-height:1.45}
+.planner-register td:first-child{min-width:50px}
+.planner-register td:last-child{min-width:240px}
+.planner-register td small{display:block;color:var(--muted);font-size:11px;margin-top:3px}
+.planner-readiness{margin-top:18px}
+.planner-readiness-body{padding:14px 16px;display:grid;gap:10px;color:var(--muted);font-size:14px}
+.planner-readiness-body strong{color:var(--ink)}
+@media(max-width:960px){.planner-balance .user-metric strong{font-size:19px}}
+@media(max-width:790px){#userLayers [data-layer="overview"]{grid-column:1/-1}}
+@media(max-width:560px){
+  .planner-controls,.planner-actions,.planner-balance{grid-template-columns:1fr}
+  .planner-balance .user-metric{border-right:0;border-bottom:1px solid var(--line)}
+  .planner-balance .user-metric:last-child{border-bottom:0}
+  #plannerStage .user-stage-heading{flex-direction:column}
+}
