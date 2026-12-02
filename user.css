@@ -77,3 +77,6 @@ html[data-theme=dark] .user-header{background:#203741}html[data-theme=dark] .use
   .planner-balance .user-metric:last-child{border-bottom:0}
   #plannerStage .user-stage-heading{flex-direction:column}
 }
+
+.user-results .watershed-place{display:block;margin-top:3px;min-width:105px;white-space:normal;font-size:11px;line-height:1.35;color:var(--muted)}
+.user-link{pointer-events:stroke;cursor:help}

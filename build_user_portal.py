@@ -53,6 +53,15 @@ def main():
         for r in gis['scores']], 'assets':[], 'telemetry':[], 'agriculture':[
         pick(a,'watershed_id cropland_ha cropland_pct cropland_reference_lat cropland_reference_lon')
         for a in reuse['land']], 'plants':[], 'scenarios':{},'counts':gis['counts'],'rainfall':{},'map_audit':{}}
+    # Representative settlement references, verified from mapped OSM points inside
+    # each agricultural polygon; they are not official watershed names.
+    with (ROOT/'reuse_optimization/data/supplementary/agricultural_reference_places.csv').open(encoding='utf8',newline='') as f:
+        places={r['watershed_id']:r for r in csv.DictReader(f)}
+    assert set(places)=={a['watershed_id'] for a in data['agriculture']}
+    for a in data['agriculture']:
+        p=places[a['watershed_id']]
+        assert matches(float(p['lon']),float(p['lat']))==[a['watershed_id']]
+        a.update(reference_place=p['reference_place'],reference_place_source=p['source'],reference_place_scope=p['scope'])
     for a in gis['assets']:
         out=pick(a,'asset_id asset_name asset_type lat lon watershed_id spatial_match polygon_contains model_id coordinate_difference_km capacity_mld')
         out['observation']=a['observation']

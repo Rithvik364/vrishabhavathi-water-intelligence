@@ -1,0 +1,5 @@
+watershed_id,reference_place,lat,lon,osm_node_id,distance_from_cropland_reference_km,source,scope
+05-ARK-AGR-01,Jogana Palya (Kodipalya),12.7805859,77.4399839,3893985329,0.69,https://www.openstreetmap.org/node/3893985329,Settlement reference within polygon
+05-ARK-AGR-02,Gopahalli,12.7279458,77.4053960,4415294515,0.61,https://www.openstreetmap.org/node/4415294515,Settlement reference within polygon
+05-ARK-AGR-03,Katammana Doddi,12.8211696,77.3231989,5726600589,1.50,https://www.openstreetmap.org/node/5726600589,Settlement reference within polygon
+05-ARK-AGR-04,Vadderaadoddi (Ketohalli),12.7475582,77.3248672,12072185386,0.79,https://www.openstreetmap.org/node/12072185386,Settlement reference within polygon

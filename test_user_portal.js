@@ -53,6 +53,8 @@ for(const l of ui.LAYERS)for(const mode of ['verified','conditional'])for(const 
   }
 }
 const reuse=ui.render(d,{...base,layer:'agriculture',view:'allocation'});assert(reuse.map.includes('class="user-link"'));assert(reuse.note.includes('conditional'));assert.equal(reuse.routes.length,8);
+for(const name of ['Jogana Palya (Kodipalya)','Gopahalli','Katammana Doddi','Vadderaadoddi (Ketohalli)'])assert(reuse.results.includes(name),name);
+assert(reuse.rows.every(r=>r.reference_place));assert(reuse.routes.every(r=>r.reference_place));
 assert.equal((reuse.metrics.match(/class="user-metric"/g)||[]).length,4);assert.match(reuse.metrics,/Potential freshwater savings/);assert.match(reuse.results,/Download routes CSV/);
 assert.match(reuse.map,/data-point="plant:BWSSB-VV-DOD-20"/);assert.match(reuse.map,/data-point="plant:BWSSB-VV-DOD-40"/);
 const scope=ui.render(d,{...base,layer:'agriculture',view:'scope'});assert.equal(scope.rows.length,18);assert.equal(scope.rows.filter(r=>r.model_scope==='Included').length,4);assert(scope.rows.filter(r=>r.model_scope!=='Included').every(r=>r.modeled_demand_mld===null));assert(!scope.map.includes('class="user-link"'));
