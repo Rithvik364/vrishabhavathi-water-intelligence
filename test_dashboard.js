@@ -39,6 +39,13 @@ const d=window.WATER_DATA;
 vm.runInContext(script('user_snapshot.js'),ctx);view('groundwater',{gwTab:'seasonal'});assert.doesNotMatch(nodes.get('content').innerHTML,/Regional groundwater stress model|Forecast audit/);assert.match(nodes.get('content').innerHTML,/Stress classification audit/);assert.match(nodes.get('content').innerHTML,/Rainfall sensitivity/);assert.match(nodes.get('content').innerHTML,/Seasonal well directory/);
 view('lakes',{lakeScope:'corridor',lake:'kengeritank'});assert.match(nodes.get('content').innerHTML,/Lake model expansion and validation/);assert.match(nodes.get('content').innerHTML,/Unseen-lake MAE/);
 assert.doesNotMatch(nodes.get('content').innerHTML,/November estimates are available only at qualifying mapped sites/);assert.doesNotMatch(nodes.get('content').innerHTML,/Model provenance/);assert.match(nodes.get('content').innerHTML,/Research estimate · not measured/);
+const originalLakes=d.lakes.filter(l=>l.corridor);assert.equal(originalLakes.length,11);assert(originalLakes.every(l=>Number.isFinite(l.developer_spatial_estimate?.pred_bod_mgl)));
+for(const id of ['anchepalyalake','herohallitank','kachohallilake','machohallilake']){
+  view('lakes',{lakeScope:'corridor',lake:id,lakeParam:'bod',lakeMode:'history'});
+  assert.match(nodes.get('content').innerHTML,/Location-only estimate/);assert.match(nodes.get('content').innerHTML,/not included in government planner watershed scores/);
+  assert.match(nodes.get('content').innerHTML,/High BOD/);assert.match(nodes.get('lakeChart').innerHTML,/November spatial estimate/);
+  assert(!window.USER_DATA.assets.find(a=>a.model_id===id)?.spatial_estimate);
+}
 for(const w of d.wells){view('groundwater',{gwTab:'seasonal',well:w.station_id,gwMode:'history'});view('groundwater',{gwTab:'seasonal',gwMode:'test'});}
 view('groundwater',{gwTab:'seasonal',gwMode:'history',well:d.wells[0].station_id});nodes.get('scenarioRain').value='140';nodes.get('scenarioHorizon').value='two';nodes.get('scenarioThreshold').value='80_95';run('calculateScenario()');assert.doesNotMatch(nodes.get('scenarioResult').innerHTML,/Historical sensitivity only/);assert.match(nodes.get('scenarioResult').innerHTML,/Watch .*critical/);assert.equal(run('state.scenario.horizon'),260);assert.equal(run('state.scenario.shift'),-.7999999999999998);
 for(const sensor of Object.keys(d.telemetry)){for(const horizon of [30,90]){view('groundwater',{gwTab:'telemetry',sensor,horizon,teleMode:'history'});view('groundwater',{gwTab:'telemetry',teleMode:'test'})}}

@@ -30,14 +30,23 @@ lake_history_path=lake_upgrade+'original_lake_observations.csv' if (ROOT/(lake_u
 lake_forecast_path=lake_upgrade+'recommended_forecasts.csv' if (ROOT/(lake_upgrade+'recommended_forecasts.csv')).exists() else L+'next_month_forecast_hybrid.csv'
 lakes = grouped(read_csv(lake_history_path, lake_fields[2:10]+['sample_count'],lake_fields),'lake_id')
 forecast = {r['lake_id']:r for r in read_csv(lake_forecast_path, ['pred_bod_mgl','prob_polluted','pred_polluted','v3_bod_challenger_mgl','pollution_probability_threshold'])}
+developer_spatial_path=lake_upgrade+'developer_corridor_spatial_estimates.csv'
+developer_spatial={r['lake_id']:r for r in read_csv(developer_spatial_path,['lat','lon','pred_bod_mgl'])} if (ROOT/developer_spatial_path).exists() else {}
 lake_catalog = []
 for id, rows in lakes.items():
     rows.sort(key=lambda r:r['date'])
     old = lake_old['lakes'].get(id,{})
     name = old.get('lake_name',id.replace('_',' ').title())
     if 'byramangala' in id: name = 'Byramangala (official CPCB monitoring site)'
-    lake_catalog.append(dict(id=id,name=name,lat=rows[-1]['lat'],lon=rows[-1]['lon'],corridor=rows[-1]['is_corridor']=='True',n=len(rows),latest=rows[-1],forecast=forecast.get(id)))
+    entry=dict(id=id,name=name,lat=rows[-1]['lat'],lon=rows[-1]['lon'],corridor=rows[-1]['is_corridor']=='True',n=len(rows),latest=rows[-1],forecast=forecast.get(id))
+    if id in developer_spatial:
+        r=developer_spatial[id]
+        assert entry['corridor'] and abs(r['lat']-entry['lat'])<1e-5 and abs(r['lon']-entry['lon'])<1e-5
+        entry['developer_spatial_estimate']=dict(pred_bod_mgl=r['pred_bod_mgl'],target_month=r['date'][:7],model=r['model'],observed_training_site=r['observed_training_site']=='True',status=r['status'],mapping_status=r['mapping_status'],display_scope=r['display_scope'],watershed_id=r['watershed_id'],last_training_measurement=r['last_training_measurement'])
+    lake_catalog.append(entry)
 lake_catalog.sort(key=lambda r:(not r['corridor'],r['name']))
+if developer_spatial:
+    assert len(developer_spatial)==11 and all('developer_spatial_estimate' in l for l in lake_catalog if l['corridor'])
 
 rain = grouped(read_csv(G+'data/chirps_v3_monthly.csv',['lat','lon','grid_lat','grid_lon','rainfall_mm'],['station_id','date','lat','lon','grid_lat','grid_lon','rainfall_mm']),'station_id')
 telemetry = grouped(read_csv(G+'telemetry_results/telemetry_daily_model_ready.csv',['depth_m','n_samples','lat','lon'],['station_key','sensor','network','anchor_hint','evidence','day','depth_m','n_samples','lat','lon','flag_one_day_jump_gt3m']),'sensor')

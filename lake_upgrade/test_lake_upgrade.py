@@ -14,5 +14,17 @@ class LakeUpgradeTests(unittest.TestCase):
     def test_spatial_estimate_scope(self):
         s=json.loads((OUT/'summary.json').read_text(encoding='utf8'));m=pd.read_csv(OUT/'corridor_spatial_estimates.csv');self.assertEqual(len(m),21);self.assertEqual(m.watershed_id.nunique(),8);self.assertEqual((~m.observed_training_site).sum(),2);self.assertEqual(len(m[m.asset_id.eq('byramangalatank_cpcb')]),0)
         self.assertTrue(m.date.eq('2026-11-01').all());self.assertTrue(m.status.eq('spatial_research_estimate_not_observed').all());self.assertTrue(m.pred_bod_mgl.gt(0).all());self.assertTrue(s['spatial']['promoted']);self.assertLess(s['spatial']['holdout']['corridor']['candidate']['mae_mgl'],s['spatial']['holdout']['corridor']['previous']['mae_mgl'])
+    def test_developer_extension(self):
+        developer=pd.read_csv(OUT/'developer_corridor_spatial_estimates.csv')
+        mapped=pd.read_csv(OUT/'corridor_spatial_estimates.csv')
+        self.assertEqual(len(developer),11);self.assertTrue(developer.lake_id.is_unique)
+        self.assertTrue(developer.pred_bod_mgl.gt(0).all());self.assertTrue(developer.date.eq('2026-11-01').all())
+        self.assertTrue(developer.last_training_measurement.eq('2026-07-01').all())
+        outside=developer[developer.display_scope.eq('developer_location_only')]
+        self.assertEqual(set(outside.lake_id),{'anchepalyalake','herohallitank','kachohallilake','machohallilake'})
+        self.assertTrue(outside.watershed_id.isna().all());self.assertFalse(set(outside.lake_id)&set(mapped.asset_id))
+        common=developer.merge(mapped,left_on='lake_id',right_on='asset_id',suffixes=('_dev','_map'))
+        self.assertEqual(len(common),7)
+        for row in common.itertuples():self.assertAlmostEqual(row.pred_bod_mgl_dev,row.pred_bod_mgl_map,places=9)
 
 if __name__=='__main__':unittest.main()

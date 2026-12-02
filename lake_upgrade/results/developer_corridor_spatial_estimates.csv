@@ -1,0 +1,12 @@
+lake_id,lat,lon,date,month,pred_bod_mgl,model,status,observed_training_site,last_training_measurement,mapping_status,watershed_id,display_scope
+anchepalyalake,13.052523,77.481882,2026-11-01,11,10.88597226079537,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,outside_handoff_no_assignment,,developer_location_only
+chinnakurchikere,12.819102,77.465121,2026-11-01,11,6.380093641376125,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-08,direct_watershed_and_developer
+gubbalallake,12.880667,77.539722,2026-11-01,11,7.956144095994186,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-02,direct_watershed_and_developer
+herohallitank,12.989261,77.492374,2026-11-01,11,12.384454207518143,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,nearest_edge_snap,,developer_location_only
+hosakerehallilake,12.925621,77.534005,2026-11-01,11,10.28329344638201,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-01,direct_watershed_and_developer
+kachohallilake,13.00012,77.465986,2026-11-01,11,18.374575794263155,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,outside_handoff_no_assignment,,developer_location_only
+kengeritank,12.916694,77.486671,2026-11-01,11,7.384926965265606,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-03,direct_watershed_and_developer
+machohallilake,13.012473,77.454819,2026-11-01,11,18.702366623497987,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,outside_handoff_no_assignment,,developer_location_only
+nayandanahallitank,12.939988,77.521078,2026-11-01,11,8.196239393752263,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-01,direct_watershed_and_developer
+sompuralake,12.874737,77.498511,2026-11-01,11,7.638215387395863,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-03,direct_watershed_and_developer
+ullalulake,12.960692,77.48058,2026-11-01,11,8.8716485638978,neighbor_seasonal_extended,spatial_research_estimate_not_observed,True,2026-07-01,exact_within,05-ARK-VV-03,direct_watershed_and_developer
