@@ -26,7 +26,7 @@ For an agricultural watershed and historical month, apply the editable irrigatio
 
 ## Allocation model
 
-For each modeled Doddabele facility, calculate a hypothetical hydraulic screening bound `max(0, min(design capacity, Feb reported utilization) × historical recovery - Feb reported reuse)`. Do not infer that this is available or approved effluent. Verified-only mode provides no allocation because required quality/access/route evidence is absent. The developer portal defaults to conditional research screening; solver and verified benchmark defaults are unchanged. Conditional mode permits only scenario flows within an editable diversion fraction of this bound and a geometric distance cutoff. Unknown downstream commitments are not removed or assumed available in reality. An independent approval and quality/delivery assessment must occur before any practical diversion.
+For each modeled Doddabele facility, calculate a hypothetical hydraulic screening bound `max(0, min(design capacity, Feb reported utilization) × historical recovery - Feb reported reuse)`. Do not infer that this is available or approved effluent. Verified-only mode provides no allocation because required quality/access/route evidence is absent. The developer and public portals display conditional research screening only; solver and verified benchmark defaults are unchanged. Conditional mode permits only scenario flows within an editable diversion fraction of this bound and a geometric distance cutoff. Unknown downstream commitments are not removed or assumed available in reality. An independent approval and quality/delivery assessment must occur before any practical diversion.
 
 ### Additional delivery evidence (source search, 2026)
 

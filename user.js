@@ -426,7 +426,7 @@ window.USER_UI=(()=>{
     $('userZone').onchange=e=>selectZone(e.target.value);
     $('userPoint').onchange=e=>selectPoint(e.target.value);
     $('userView').onchange=e=>{s.view=choices[s.layer].some(v=>v[0]===e.target.value)?e.target.value:choices[s.layer][0][0];if(s.layer!=='agriculture')s.point=null;refresh();};
-    for(const [id,k,convert] of [['userMonth','month',Number],['userWeather','weather',String],['userProfile','profile',String],['userMode','mode',String]])$(id).onchange=e=>{s[k]=convert(e.target.value);refresh();};
+    for(const [id,k,convert] of [['userMonth','month',Number],['userWeather','weather',String],['userProfile','profile',String]])$(id).onchange=e=>{s[k]=convert(e.target.value);refresh();};
     $('userZoomIn').onclick=()=>{s.zoom=Math.min(3,s.zoom*1.35);refresh();};$('userZoomOut').onclick=()=>{s.zoom=Math.max(1,s.zoom/1.35);refresh();};$('userZoomReset').onclick=()=>{s.zoom=1;refresh();};
     function exportCsv(rows,name){if(!rows.length)return;const k=Object.keys(rows[0]),csv=v=>'"'+String(v??'').replaceAll('"','""')+'"';const meta={snapshot_date:d.as_of,map_layer:s.layer,map_display:viewOf(s),planning_month:s.month,historical_weather:s.weather,irrigation_profile:s.profile,allocation_mode:s.mode};const mk=Object.keys(meta);const blob=new Blob([[...mk,...k].map(csv).join(',')+'\n'+rows.map(r=>[...mk.map(x=>meta[x]),...k.map(x=>r[x])].map(csv).join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
     $('userExport').onclick=()=>exportCsv(current.rows,'corridor-'+s.layer+'-'+viewOf(s)+'.csv');

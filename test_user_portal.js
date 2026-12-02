@@ -117,13 +117,13 @@ const nodes=new Map(), make=id=>({id,value:'',innerHTML:'',textContent:'',datase
   const key=sel.match(/^\[data-([\w-]+)\]$/)?.[1];if(!key)return [];
   return [...this.innerHTML.matchAll(new RegExp('data-'+key+'="([^"]+)"','g'))].map(m=>({dataset:{[key.replace(/-([a-z])/g,(_,c)=>c.toUpperCase())]:m[1]}}));
 }});
-for(const id of ['userMain','userZone','userPoint','userView','userMonth','userWeather','userProfile','userMode','userLayerTag','userLayerTitle','userLayerDescription','userLayers','userMap','userLegend','userMapNote','userDetails','userMetrics','userExplanation','userResults','userZoomIn','userZoomOut','userZoomReset','userExport'])nodes.set(id,make(id));
+for(const id of ['userMain','userZone','userPoint','userView','userMonth','userWeather','userProfile','userLayerTag','userLayerTitle','userLayerDescription','userLayers','userMap','userLegend','userMapNote','userDetails','userMetrics','userExplanation','userResults','userZoomIn','userZoomOut','userZoomReset','userExport'])nodes.set(id,make(id));
 const doc={getElementById:id=>nodes.get(id),querySelectorAll:()=>[],createElement:()=>make('a')};
 const win={},context=vm.createContext({window:win,document:doc,location:{hash:'#reuse'},history:{replaceState(){}},console,Intl,Date});
 vm.runInContext(read('user_snapshot.js'),context);vm.runInContext(read('user.js'),context);
 assert.equal(nodes.get('userMain')['aria-busy'],'false');assert.match(nodes.get('userLayerTitle').textContent,/Agricultural Water Demand & Circular Reuse/);assert.match(nodes.get('userView').innerHTML,/value="allocation" selected/);
 const before=nodes.get('userMap').innerHTML;nodes.get('userZoomIn').onclick();assert.notEqual(nodes.get('userMap').innerHTML,before);
-nodes.get('userMode').onchange({target:{value:'verified'}});assert(!nodes.get('userMap').innerHTML.includes('class="user-link"'));
+assert.doesNotMatch(read('user.html'),/id="userMode"|Verified only/);assert(nodes.get('userMap').innerHTML.includes('class="user-link"'));
 nodes.get('userZone').onchange({target:{value:'05-ARK-AGR-01'}});assert.match(nodes.get('userDetails').innerHTML,/05-ARK-AGR-01/);
 assert.match(nodes.get('userExplanation').innerHTML,/What does this map tell me/);
 nodes.get('userProfile').onchange({target:{value:'pmksy_taluk'}});nodes.get('userMonth').onchange({target:{value:'7'}});assert.match(nodes.get('userMetrics').innerHTML,/Total agricultural demand/);
