@@ -36,6 +36,8 @@ for(const id of ['reuseFlows','reuseFairnessChart','reusePolicyComparison','reus
 }
 assert.match(reuseMarkup,/Archived effluent evidence/);assert.match(reuseMarkup,/Historical irrigation evidence/);assert.match(reuseMarkup,/Data evidence/);
 const d=window.WATER_DATA;
+const rechargeBadge=nodes.get('gisDetails').innerHTML;assert.match(rechargeBadge,/gis-class high recharge-badge/);assert.match(rechargeBadge,/gis-class high">High<\/span>/);
+const wellDirectory=run('wellTable(D.wells)');assert.doesNotMatch(wellDirectory,/<th>Forecast<\/th>|<th>Actions<\/th>|data-well-export|data-locate=/);assert.match(wellDirectory,/<th>Last depth<\/th>/);
 vm.runInContext(script('user_snapshot.js'),ctx);view('groundwater',{gwTab:'seasonal'});assert.doesNotMatch(nodes.get('content').innerHTML,/Regional groundwater stress model|Forecast audit/);assert.match(nodes.get('content').innerHTML,/Stress classification audit/);assert.match(nodes.get('content').innerHTML,/Rainfall sensitivity/);assert.match(nodes.get('content').innerHTML,/Seasonal well directory/);
 view('lakes',{lakeScope:'corridor',lake:'kengeritank'});assert.match(nodes.get('content').innerHTML,/Lake model expansion and validation/);assert.match(nodes.get('content').innerHTML,/Unseen-lake MAE/);
 assert.doesNotMatch(nodes.get('content').innerHTML,/November estimates are available only at qualifying mapped sites/);assert.doesNotMatch(nodes.get('content').innerHTML,/Model provenance/);assert.match(nodes.get('content').innerHTML,/Research estimate · not measured/);
